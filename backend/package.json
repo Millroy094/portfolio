@@ -1,0 +1,32 @@
+{
+  "name": "portfolio-graphql-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GraphQL backend for portfolio application running on AWS Lambda",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc --project tsconfig.json && npm run build:layer",
+    "build:layer": "mkdir -p layer/nodejs && cp -r node_modules layer/nodejs/",
+    "dev": "tsx watch src/index.ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@apollo/server": "^4.13.0",
+    "@aws-sdk/client-dynamodb": "^3.550.0",
+    "@aws-sdk/client-s3": "^3.550.0",
+    "@aws-sdk/s3-request-presigner": "^3.550.0",
+    "dynamoose": "^4.2.0",
+    "graphql": "^16.8.1",
+    "graphql-scalars": "^1.22.4",
+    "jsonwebtoken": "^9.0.3",
+    "reflect-metadata": "^0.1.13",
+    "type-graphql": "^1.1.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.136",
+    "@types/jsonwebtoken": "^9.0.6",
+    "@types/node": "^26.0.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  }
+}

@@ -1,0 +1,38 @@
+version: "3.9"
+
+services:
+  ministack:
+    image: ministackorg/ministack:latest
+    container_name: ministack
+    ports:
+      - "4566:4566"
+    environment:
+      DEBUG: 1
+      AWS_REGION: eu-west-2
+      AWS_ACCOUNT_ID: 000000000000
+    volumes:
+      - ministack_data:/tmp/ministack
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  stackport:
+    image: davireisvieira/stackport:latest
+    container_name: stackport
+    ports:
+      - "3002:3000"
+    environment:
+      AWS_ENDPOINT: http://ministack:4566
+      AWS_REGION: eu-west-2
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+    depends_on:
+      - ministack
+
+volumes:
+  ministack_data:
+
+

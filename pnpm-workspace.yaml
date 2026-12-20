@@ -1,0 +1,6 @@
+packages:
+  - 'frontend'
+  - 'backend'
+  - 'infra'
+
+shared-workspace-lockfile: true

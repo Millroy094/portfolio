@@ -19,6 +19,8 @@
 
 # production
 /build
+/dist
+/layer
 
 # misc
 .DS_Store
@@ -32,6 +34,8 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+.env.local
+.env.*.local
 
 # vercel
 .vercel
@@ -42,5 +46,43 @@ next-env.d.ts
 
 .idea
 
-# amplify
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+!infra/local/*.tfvars
+!infra/live/*.tfvars
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# IDE
+.vscode/
+.env.example
+
+# Docker & Local Development
+ministack_data/
+.docker/
+
+# Build outputs
+frontend/.open-next/
+backend/dist/
+backend/layer/
+
+# pnpm workspace
+pnpm-lock.yaml
+
+# Amplify (deprecated)
 /.amplify/
+amplify_outputs.json
+amplify/
+
+# AWS credentials (never commit)
+.aws/

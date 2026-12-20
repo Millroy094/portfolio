@@ -1,52 +1,95 @@
-<!-- BEGIN_TF_DOCS -->
-## Requirements
+# Infrastructure - Terraform
 
-| Name | Version |
-| ---- | ------- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
-| <a name="requirement_aws"></a> [aws](#requirement\_aws) | ~> 6.31 |
+AWS infrastructure as code for serverless portfolio.
 
-## Providers
+## Setup
 
-| Name | Version |
-| ---- | ------- |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | ~> 6.31 |
+```bash
+terraform init
+terraform plan
+terraform apply
+```
 
-## Modules
+## Configuration
 
-No modules.
+Create `terraform.tfvars`:
+```hcl
+aws_region          = "us-east-1"
+project_name        = "portfolio"
+environment         = "prod"
+lambda_memory_mb    = 1024
+lambda_timeout_seconds = 60
+domain              = "yourdomain.com"
+```
 
 ## Resources
 
-| Name | Type |
-| ---- | ---- |
-| [aws_amplify_app.portfolio](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/amplify_app) | resource |
-| [aws_amplify_branch.deployment_branch](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/amplify_branch) | resource |
-| [aws_amplify_domain_association.portfolio_domain](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/amplify_domain_association) | resource |
-| [aws_iam_policy.amplify_service_role_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_policy) | resource |
-| [aws_iam_role.amplify_service_role](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
-| [aws_iam_role_policy_attachment.attach_amplify_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy_attachment) | resource |
-| [aws_ssm_parameter.oidc_client_id](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssm_parameter) | resource |
-| [aws_ssm_parameter.oidc_client_secret](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ssm_parameter) | resource |
+- **Frontend Lambda** - Next.js application (1GB memory, 60s timeout)
+- **Backend Lambda** - GraphQL API (1GB memory, 60s timeout)
+- **CloudFront** - CDN distribution (unified for frontend + backend)
+- **S3** - Static asset storage
+- **DynamoDB** - 7 tables (users, profiles, projects, blogs, comments, experiences, skills)
+- **API Gateway** - (optional, backend can run behind CloudFront only)
 
-## Inputs
+## Architecture
 
-| Name | Description | Type | Default | Required |
-| ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_domain"></a> [domain](#input\_domain) | domain name example portfolio.com | `string` | n/a | yes |
-| <a name="input_g_tag"></a> [g\_tag](#input\_g\_tag) | Google tag id for analytics | `string` | n/a | yes |
-| <a name="input_gh_owner"></a> [gh\_owner](#input\_gh\_owner) | GitHub org/user | `string` | n/a | yes |
-| <a name="input_gh_repo"></a> [gh\_repo](#input\_gh\_repo) | Repository name | `string` | n/a | yes |
-| <a name="input_github_token"></a> [github\_token](#input\_github\_token) | GitHub repo token | `string` | n/a | yes |
-| <a name="input_oidc_client_id"></a> [oidc\_client\_id](#input\_oidc\_client\_id) | Client ID of the external OIDC provider used for admin sign-in | `string` | n/a | yes |
-| <a name="input_oidc_client_secret"></a> [oidc\_client\_secret](#input\_oidc\_client\_secret) | Client secret of the external OIDC provider used for admin sign-in | `string` | n/a | yes |
-| <a name="input_oidc_issuer_url"></a> [oidc\_issuer\_url](#input\_oidc\_issuer\_url) | Issuer URL of the external OIDC provider used for admin sign-in | `string` | n/a | yes |
-| <a name="input_oidc_provider_name"></a> [oidc\_provider\_name](#input\_oidc\_provider\_name) | Name of the OIDC provider as configured in amplify/auth/resource.ts | `string` | `"Auth"` | no |
+```
+Domain (yourndomain.com)
+        ↓
+   CloudFront CDN
+   ├─ / → Frontend Lambda (SSR)
+   ├─ /api/* → Backend Lambda (GraphQL)
+   └─ /_next/static/* → S3 (1 year cache)
+        ↓
+   Lambda Functions
+   └─ DynamoDB + S3
+```
+
+## Commands
+
+```bash
+terraform init           # Initialize
+terraform plan           # Preview changes
+terraform apply          # Deploy
+terraform destroy        # Remove all
+terraform state list     # View state
+terraform output         # Show outputs
+```
 
 ## Outputs
 
-| Name | Description |
-| ---- | ----------- |
-| <a name="output_amplify_app_id"></a> [amplify\_app\_id](#output\_amplify\_app\_id) | n/a |
-| <a name="output_amplify_app_url"></a> [amplify\_app\_url](#output\_amplify\_app\_url) | Public URL for the deployed Amplify app |
-<!-- END_TF_DOCS -->
+After deployment:
+```bash
+terraform output cloudfront_domain  # Your CloudFront URL
+terraform output cloudfront_id      # CloudFront ID
+terraform output frontend_lambda_arn
+terraform output frontend_bucket
+```
+
+## Files
+
+- `frontend.tf` - Frontend Lambda + CloudFront + S3
+- `dynamodb.tf` - Database tables
+- `s3.tf` - S3 buckets
+- `lambda.tf` - Lambda execution roles
+- `api_gateway.tf` - API Gateway (optional)
+- `variables.tf` - Input variables
+- `outputs.tf` - Output values
+- `provider.tf` - AWS provider
+
+## Cost
+
+Monthly estimate:
+- Lambda: $5-10
+- CloudFront: $2-5
+- DynamoDB: $5-10
+- S3: $1-2
+- **Total: $13-27/month**
+
+## Notes
+
+Frontend and backend both run on Lambda behind the same CloudFront distribution. Backend requests are routed via cache behaviors:
+- `/api/graphql*` - No cache
+- `/api/*` - No cache
+
+Static files are cached on S3 and CloudFront for 1 year.
