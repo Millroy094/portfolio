@@ -76,9 +76,6 @@ frontend/.open-next/
 backend/dist/
 backend/layer/
 
-# pnpm workspace
-pnpm-lock.yaml
-
 # Amplify (deprecated)
 /.amplify/
 amplify_outputs.json
