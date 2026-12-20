@@ -20,6 +20,7 @@ module "frontend" {
   environment            = var.environment
   lambda_memory_mb       = var.lambda_memory_mb
   lambda_timeout_seconds = var.lambda_timeout_seconds
+  domain                 = var.domain
 
   depends_on = [module.backend]
 }

@@ -92,7 +92,6 @@ resource "aws_cloudfront_distribution" "this" {
     allowed_methods  = ["GET", "HEAD", "OPTIONS"]
     cached_methods   = ["GET", "HEAD"]
     target_origin_id = "s3-assets"
-    priority         = 1
 
     forwarded_values {
       query_string = false
@@ -113,7 +112,6 @@ resource "aws_cloudfront_distribution" "this" {
     allowed_methods  = ["GET", "HEAD", "OPTIONS"]
     cached_methods   = ["GET", "HEAD"]
     target_origin_id = "s3-assets"
-    priority         = 2
 
     forwarded_values {
       query_string = false
@@ -134,7 +132,6 @@ resource "aws_cloudfront_distribution" "this" {
     allowed_methods  = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
     cached_methods   = ["GET", "HEAD"]
     target_origin_id = "backend-lambda"
-    priority         = 3
 
     forwarded_values {
       query_string = true
@@ -155,7 +152,6 @@ resource "aws_cloudfront_distribution" "this" {
     allowed_methods  = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
     cached_methods   = ["GET", "HEAD"]
     target_origin_id = "backend-lambda"
-    priority         = 4
 
     forwarded_values {
       query_string = true
