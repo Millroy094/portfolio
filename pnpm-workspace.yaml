@@ -3,4 +3,10 @@ packages:
   - 'backend'
   - 'infra'
 
+allowBuilds:
+  '@apollo/protobufjs': false
+  '@tsparticles/engine': false
+  esbuild: true
+  type-graphql: false
+
 sharedWorkspaceLockfile: true
