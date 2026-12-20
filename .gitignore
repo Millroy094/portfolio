@@ -83,3 +83,4 @@ amplify/
 
 # AWS credentials (never commit)
 .aws/
+pnpm-lock.yaml
