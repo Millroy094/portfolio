@@ -23,12 +23,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - run: npm install -g pnpm@latest
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-
-      - run: npm install -g pnpm@latest
 
       - run: pnpm install --frozen-lockfile
 
@@ -68,12 +68,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - run: npm install -g pnpm@latest
+
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
-
-      - run: npm install -g pnpm@latest
 
       - run: pnpm install --frozen-lockfile
 
