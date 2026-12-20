@@ -1,9 +1,11 @@
 output "cloudfront_domain" {
-  value = module.frontend.cloudfront_domain
+  value       = module.cdn.cloudfront_domain
+  description = "CloudFront distribution domain"
 }
 
 output "cloudfront_id" {
-  value = module.frontend.cloudfront_id
+  value       = module.cdn.cloudfront_id
+  description = "CloudFront distribution ID"
 }
 
 output "backend_lambda" {

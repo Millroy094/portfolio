@@ -55,6 +55,5 @@ module "frontend" {
 
   aws_region             = var.aws_region
   environment            = var.environment
-  enable_cloudfront      = false # Skip CloudFront for local testing with ministack
 }
 

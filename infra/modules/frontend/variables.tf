@@ -15,19 +15,3 @@ variable "lambda_timeout_seconds" {
   type    = number
   default = 30
 }
-
-variable "domain" {
-  type    = string
-  default = "localhost:3000"
-}
-
-variable "backend_lambda_arn" {
-  type    = string
-  default = ""
-}
-
-variable "enable_cloudfront" {
-  type        = bool
-  default     = true
-  description = "Enable CloudFront distribution (set to false for local development)"
-}
