@@ -4,20 +4,17 @@
   "description": "Full serverless portfolio with separate frontend and backend using pnpm workspaces",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter=frontend dev",
+    "dev": "pnpm --filter=./frontend dev",
     "dev:local": "./scripts/dev-setup.sh && pnpm build && cd infra/local && terraform apply",
-    "build": "pnpm --filter=frontend build && pnpm --filter=backend build",
-    "build:frontend": "pnpm --filter=frontend build",
-    "build:backend": "pnpm --filter=backend build",
-    "start": "pnpm --filter=frontend start",
-    "lint": "pnpm --filter=frontend lint && pnpm --filter=backend lint",
-    "format": "pnpm --filter=frontend format && pnpm --filter=backend format",
-    "type-check": "pnpm --filter=frontend type-check && pnpm --filter=backend type-check",
-    "install:all": "pnpm install",
+    "build": "pnpm --filter=./frontend build:lambda && pnpm --filter=./backend build",
+    "build:frontend": "pnpm --filter=./frontend build:lambda",
+    "build:backend": "pnpm --filter=./backend build",
+    "start": "pnpm --filter=./frontend start",
+    "lint": "pnpm --filter=./frontend lint && pnpm --filter=./backend lint",
+    "format": "pnpm --filter=./frontend format",
+    "type-check": "pnpm --filter=./frontend type-check && pnpm --filter=./backend type-check",
     "deploy": "pnpm build && cd infra/live && terraform apply",
     "deploy:local": "pnpm build && cd infra/local && terraform apply",
-    "deploy:frontend": "pnpm build:frontend && cd infra/live && terraform apply -target=aws_lambda_function.frontend",
-    "deploy:backend": "pnpm build:backend && cd infra/live && terraform apply -target=aws_lambda_function.backend",
     "tf:plan": "cd infra/live && terraform plan",
     "tf:plan:local": "cd infra/local && terraform plan",
     "tf:apply": "cd infra/live && terraform apply",
@@ -37,7 +34,7 @@
     "graphql"
   ],
   "engines": {
-    "node": ">=18.0.0",
-    "pnpm": ">=9.0.0"
+    "node": ">=24.0.0",
+    "pnpm": ">=11.0.0"
   }
 }

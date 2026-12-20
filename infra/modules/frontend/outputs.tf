@@ -1,24 +1,19 @@
-output "lambda_arn" {
-  value       = aws_lambda_function.this.arn
-  description = "Frontend Lambda function ARN"
+output "site_bucket_name" {
+  value = aws_s3_bucket.site.id
 }
 
-output "lambda_invoke_arn" {
-  value       = aws_lambda_function.this.invoke_arn
-  description = "Frontend Lambda invoke ARN"
+output "site_bucket_arn" {
+  value = aws_s3_bucket.site.arn
 }
 
-output "s3_bucket" {
-  value       = aws_s3_bucket.assets.id
-  description = "S3 bucket ID for assets"
+output "site_bucket_regional_domain" {
+  value = aws_s3_bucket.site.bucket_regional_domain_name
 }
 
-output "s3_bucket_arn" {
-  value       = aws_s3_bucket.assets.arn
-  description = "S3 bucket ARN"
+output "server_function_url" {
+  value = aws_lambda_function_url.server.function_url
 }
 
-output "s3_bucket_regional_domain" {
-  value       = aws_s3_bucket.assets.bucket_regional_domain_name
-  description = "S3 bucket regional domain name"
+output "image_function_url" {
+  value = aws_lambda_function_url.image.function_url
 }

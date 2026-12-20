@@ -3,27 +3,18 @@ variable "aws_region" {
   default = "eu-west-2"
 }
 
-variable "project_name" {
-  type    = string
-  default = "portfolio"
-}
-
 variable "environment" {
   type    = string
   default = "dev"
 }
 
-variable "lambda_memory_mb" {
-  type    = number
-  default = 512
-}
-
-variable "lambda_timeout_seconds" {
-  type    = number
-  default = 30
-}
-
-variable "domain" {
+# Cognito isn't emulated locally; point these at a real user pool to allow admin writes.
+variable "cognito_user_pool_id" {
   type    = string
-  default = "localhost:3000"
+  default = ""
+}
+
+variable "cognito_client_id" {
+  type    = string
+  default = ""
 }

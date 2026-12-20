@@ -1,22 +1,20 @@
 "use server";
 
-import { generateServerClientUsingCookies } from "@aws-amplify/adapter-nextjs/api";
-import { Nullable } from "@aws-amplify/data-schema";
-import { getUrl } from "aws-amplify/storage/server";
-import { cookies } from "next/headers";
+import { connection } from "next/server";
 
-import type { Schema } from "@/amplify/data/resource";
-import outputs from "@/amplify_outputs.json";
-import { runWithAmplifyServerContext } from "@/services/amplify/amplifyServer";
+import { graphqlRequest } from "@/lib/graphql";
+import { PROFILE_FIELDS, type ProfileResponse } from "@/lib/profileQuery";
+
+const REVALIDATE_SECONDS = 1800;
 
 export type ExperienceData = {
-  year: Nullable<number>;
+  year: number | null;
   title: string;
   organization: string;
 };
 
 export type EducationData = {
-  year: Nullable<number>;
+  year: number | null;
   qualification: string;
   institute: string;
 };
@@ -104,68 +102,25 @@ const emptyWebsiteData: WebsiteData = {
   },
 };
 
-const generateS3UrlFromKey = async (path: string) => {
-  const assetUrl = await runWithAmplifyServerContext({
-    nextServerContext: { cookies },
-    operation: async (contextSpec) => {
-      const { url } = await getUrl(contextSpec, {
-        path,
-        options: { expiresIn: 3600 },
-      });
-      return url;
-    },
-  });
-  return assetUrl.toString();
-};
-
 export default async function getWebsiteData(): Promise<WebsiteData> {
-  try {
-    const client = generateServerClientUsingCookies<Schema>({
-      config: outputs,
-      cookies,
-      authMode: "apiKey",
-    });
+  // Render at request time: there is no backend to read from during `next build`.
+  await connection();
 
-    const list = await client.models.Profile.list({});
-    const p = list.data[0];
+  try {
+    const { profile: p } = await graphqlRequest<{ profile: ProfileResponse | null }>(
+      `query WebsiteData { profile { ${PROFILE_FIELDS} } }`,
+      {},
+      { revalidate: REVALIDATE_SECONDS },
+    );
 
     if (!p) return emptyWebsiteData;
 
-    const [rolesRes, badgesRes, expRes, eduRes, projRes, postsRes] = await Promise.all([
-      client.models.Role.list({ filter: { profileId: { eq: p.id } } }),
-      client.models.Badge.list({ filter: { profileId: { eq: p.id } } }),
-      client.models.Experience.list({ filter: { profileId: { eq: p.id } } }),
-      client.models.Education.list({ filter: { profileId: { eq: p.id } } }),
-      client.models.Project.list({ filter: { profileId: { eq: p.id } } }),
-      client.models.MediumPost.list({ filter: { profileId: { eq: p.id } } }),
-    ]);
-
-    const visibility = {
-      roles: p.showRoles ?? true,
-      badges: p.showBadges ?? true,
-      aboutMe: p.showAboutMe ?? true,
-      experiences: p.showExperiences ?? true,
-      education: p.showEducation ?? true,
-      projects: p.showProjects ?? true,
-      skills: p.showSkills ?? true,
-      posts: p.showPosts ?? true,
-    };
-
-    const avatarUrl = p.avatarKey ? await generateS3UrlFromKey(p.avatarKey) : "";
-
-    const badgeUrlLabelPair = visibility.badges
-      ? await Promise.all(
-          badgesRes.data.map(async (badge) => {
-            const url = await generateS3UrlFromKey(badge.value);
-            return { url, label: badge.label };
-          }),
-        )
-      : [];
+    const { visibility } = p;
 
     return {
-      seoTitle: p.seoTitle ?? "",
-      seoDescription: p.seoDescription ?? "",
-      fullName: p.fullName ?? "",
+      seoTitle: p.seoTitle,
+      seoDescription: p.seoDescription,
+      fullName: p.fullName,
       punchLine: p.punchLine ?? "",
       aboutMe: visibility.aboutMe ? (p.aboutMe ?? "") : "",
       github: p.github ?? "",
@@ -173,56 +128,30 @@ export default async function getWebsiteData(): Promise<WebsiteData> {
       stackOverflow: p.stackOverflow ?? "",
       medium: p.medium ?? "",
       resume: p.resume ?? "",
-
-      roles: visibility.roles
-        ? [...rolesRes.data].sort((a, b) => a.order - b.order).map((r) => r.value)
+      roles: visibility.roles ? p.roles : [],
+      skills: visibility.skills ? p.skills : [],
+      avatarUrl: p.avatarUrl ?? "",
+      badges: visibility.badges
+        ? p.badges.flatMap((badge) => (badge.url ? [{ url: badge.url, label: badge.label }] : []))
         : [],
-
-      skills: visibility.skills
-        ? (p?.skills?.filter((s): s is string => typeof s === "string") ?? [])
-        : [],
-
-      avatarUrl,
-
-      badges: badgeUrlLabelPair,
-
-      experiences: visibility.experiences
-        ? expRes.data.map((e) => ({
-            title: e.title,
-            organization: e.organization,
-            year: e.year,
-          }))
-        : [],
-
-      education: visibility.education
-        ? eduRes.data.map((e) => ({
-            qualification: e.qualification,
-            institute: e.institute,
-            year: e.year,
-          }))
-        : [],
-
+      experiences: visibility.experiences ? p.experiences : [],
+      education: visibility.education ? p.education : [],
       projects: visibility.projects
-        ? [...projRes.data]
-            .sort((a, b) => a.order - b.order)
-            .map((e) => ({
-              description: e.description ?? "",
-              name: e.name,
-              url: e.url ?? "",
-            }))
+        ? p.projects.map((project) => ({
+            name: project.name,
+            description: project.description ?? "",
+            url: project.url ?? "",
+          }))
         : [],
       mediumPosts: visibility.posts
-        ? [...postsRes.data]
-            .sort((a, b) => a.order - b.order)
-            .map((post) => ({
-              title: post.title,
-              link: post.link,
-              description: post.description ?? "",
-              imageUrl: post.imageUrl ?? "",
-              publishedAt: post.publishedAt ?? "",
-            }))
+        ? p.mediumPosts.map((post) => ({
+            title: post.title,
+            link: post.link,
+            description: post.description ?? "",
+            imageUrl: post.imageUrl ?? "",
+            publishedAt: post.publishedAt ?? "",
+          }))
         : [],
-
       visibility,
     };
   } catch (error) {

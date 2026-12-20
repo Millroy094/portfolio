@@ -1,170 +1,182 @@
-resource "aws_cloudfront_origin_access_identity" "this" {
-  comment = "OAI for portfolio frontend"
+terraform {
+  required_providers {
+    aws = {
+      source                = "hashicorp/aws"
+      configuration_aliases = [aws.us_east_1]
+    }
+  }
 }
 
-resource "aws_s3_bucket_policy" "assets" {
-  bucket = var.s3_bucket_id
+locals {
+  site_host        = "www.${var.domain}"
+  use_custom_alias = var.domain != "" && var.custom_domain_enabled
+  server_origin_id = "server"
+  image_origin_id  = "image"
+  s3_origin_id     = "assets"
+  function_host    = { for k, url in { server = var.server_function_url, image = var.image_function_url } : k => trimsuffix(trimprefix(url, "https://"), "/") }
 
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "CloudFrontAccess"
-        Effect = "Allow"
-        Principal = {
-          AWS = aws_cloudfront_origin_access_identity.this.iam_arn
-        }
-        Action   = "s3:GetObject"
-        Resource = "${var.s3_bucket_arn}/*"
-      },
-      {
-        Sid    = "CloudFrontListBucket"
-        Effect = "Allow"
-        Principal = {
-          AWS = aws_cloudfront_origin_access_identity.this.iam_arn
-        }
-        Action   = "s3:ListBucket"
-        Resource = var.s3_bucket_arn
+  # OpenNext lists which paths are served from S3 (/_next/*, public files, BUILD_ID).
+  s3_patterns = [for b in var.open_next_behaviors : b.pattern if b.origin == "s3"]
+}
+
+data "aws_cloudfront_cache_policy" "disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_cache_policy" "optimized" {
+  name = "Managed-CachingOptimized"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
+resource "aws_cloudfront_cache_policy" "images" {
+  name        = "${var.name_prefix}-images"
+  min_ttl     = 0
+  default_ttl = 86400
+  max_ttl     = 31536000
+
+  parameters_in_cache_key_and_forwarded_to_origin {
+    enable_accept_encoding_brotli = true
+    enable_accept_encoding_gzip   = true
+
+    cookies_config {
+      cookie_behavior = "none"
+    }
+    headers_config {
+      header_behavior = "whitelist"
+      headers {
+        items = ["Accept"]
       }
-    ]
-  })
+    }
+    query_strings_config {
+      query_string_behavior = "all"
+    }
+  }
+}
+
+# Function URLs only accept their own Host header, so pass the public host
+# along for OpenNext to rebuild request URLs (redirects, OAuth callbacks).
+resource "aws_cloudfront_function" "forwarded_host" {
+  name    = "${var.name_prefix}-forwarded-host"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-JS
+    function handler(event) {
+      var request = event.request;
+      request.headers["x-forwarded-host"] = { value: request.headers.host.value };
+      return request;
+    }
+  JS
+}
+
+resource "aws_cloudfront_origin_access_control" "s3" {
+  name                              = "${var.name_prefix}-assets"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+resource "aws_acm_certificate" "site" {
+  count    = var.domain != "" ? 1 : 0
+  provider = aws.us_east_1
+
+  domain_name       = local.site_host
+  validation_method = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_cloudfront_distribution" "this" {
-  origin {
-    domain_name = var.frontend_lambda_domain
-    origin_id   = "frontend-lambda"
-
-    custom_origin_config {
-      http_port              = 80
-      https_port             = 443
-      origin_protocol_policy = "https-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
-  }
+  enabled         = true
+  is_ipv6_enabled = true
+  http_version    = "http2and3"
+  price_class     = "PriceClass_100"
+  aliases         = local.use_custom_alias ? [local.site_host] : []
 
   origin {
-    domain_name = var.s3_bucket_regional_domain
-    origin_id   = "s3-assets"
-
-    s3_origin_config {
-      origin_access_identity = aws_cloudfront_origin_access_identity.this.cloudfront_access_identity_path
-    }
+    origin_id                = local.s3_origin_id
+    domain_name              = var.site_bucket_regional_domain
+    origin_path              = "/_assets"
+    origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
   }
 
-  origin {
-    domain_name = var.backend_lambda_domain
-    origin_id   = "backend-lambda"
+  dynamic "origin" {
+    for_each = { (local.server_origin_id) = local.function_host.server, (local.image_origin_id) = local.function_host.image }
+    content {
+      origin_id   = origin.key
+      domain_name = origin.value
 
-    custom_origin_config {
-      http_port              = 80
-      https_port             = 443
-      origin_protocol_policy = "https-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
+      custom_origin_config {
+        http_port              = 80
+        https_port             = 443
+        origin_protocol_policy = "https-only"
+        origin_ssl_protocols   = ["TLSv1.2"]
+      }
     }
   }
-
-  enabled             = true
-  default_root_object = "index.html"
-  is_ipv6_enabled     = true
 
   default_cache_behavior {
-    allowed_methods  = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "frontend-lambda"
+    target_origin_id         = local.server_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
+    cached_methods           = ["GET", "HEAD"]
+    compress                 = true
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
 
-    forwarded_values {
-      query_string = true
-      cookies {
-        forward = "all"
-      }
-      headers = ["*"]
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.forwarded_host.arn
     }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 0
-    max_ttl                = 0
   }
 
   ordered_cache_behavior {
-    path_pattern     = "/_next/static/*"
-    allowed_methods  = ["GET", "HEAD", "OPTIONS"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "s3-assets"
+    path_pattern             = "/_next/image*"
+    target_origin_id         = local.image_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS"]
+    cached_methods           = ["GET", "HEAD"]
+    compress                 = true
+    cache_policy_id          = aws_cloudfront_cache_policy.images.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
 
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.forwarded_host.arn
     }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 31536000
-    max_ttl                = 31536000
-    compress               = true
   }
 
   ordered_cache_behavior {
-    path_pattern     = "/public/*"
-    allowed_methods  = ["GET", "HEAD", "OPTIONS"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "s3-assets"
+    path_pattern             = "/_next/data/*"
+    target_origin_id         = local.server_origin_id
+    viewer_protocol_policy   = "redirect-to-https"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS"]
+    cached_methods           = ["GET", "HEAD"]
+    compress                 = true
+    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
 
-    forwarded_values {
-      query_string = false
-      cookies {
-        forward = "none"
-      }
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.forwarded_host.arn
     }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 86400
-    max_ttl                = 31536000
-    compress               = true
   }
 
-  ordered_cache_behavior {
-    path_pattern     = "/api/graphql*"
-    allowed_methods  = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "backend-lambda"
-
-    forwarded_values {
-      query_string = true
-      cookies {
-        forward = "all"
-      }
-      headers = ["*"]
+  dynamic "ordered_cache_behavior" {
+    for_each = local.s3_patterns
+    content {
+      path_pattern           = "/${trimprefix(ordered_cache_behavior.value, "/")}"
+      target_origin_id       = local.s3_origin_id
+      viewer_protocol_policy = "redirect-to-https"
+      allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+      cached_methods         = ["GET", "HEAD"]
+      compress               = true
+      cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
     }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 0
-    max_ttl                = 0
-  }
-
-  ordered_cache_behavior {
-    path_pattern     = "/api/*"
-    allowed_methods  = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
-    cached_methods   = ["GET", "HEAD"]
-    target_origin_id = "backend-lambda"
-
-    forwarded_values {
-      query_string = true
-      cookies {
-        forward = "all"
-      }
-      headers = ["*"]
-    }
-
-    viewer_protocol_policy = "redirect-to-https"
-    min_ttl                = 0
-    default_ttl            = 0
-    max_ttl                = 0
   }
 
   restrictions {
@@ -174,25 +186,32 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = !local.use_custom_alias
+    acm_certificate_arn            = local.use_custom_alias ? aws_acm_certificate.site[0].arn : null
+    ssl_support_method             = local.use_custom_alias ? "sni-only" : null
+    minimum_protocol_version       = local.use_custom_alias ? "TLSv1.2_2021" : null
   }
+}
 
-  custom_error_response {
-    error_code            = 403
-    response_code         = 404
-    response_page_path    = "/404.html"
-    error_caching_min_ttl = 300
-  }
+data "aws_iam_policy_document" "site_bucket" {
+  statement {
+    actions   = ["s3:GetObject"]
+    resources = ["${var.site_bucket_arn}/_assets/*"]
 
-  custom_error_response {
-    error_code            = 404
-    response_code         = 404
-    response_page_path    = "/404.html"
-    error_caching_min_ttl = 300
-  }
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
 
-  tags = {
-    Name        = "Portfolio CDN"
-    Environment = var.environment
+    condition {
+      test     = "StringEquals"
+      variable = "AWS:SourceArn"
+      values   = [aws_cloudfront_distribution.this.arn]
+    }
   }
+}
+
+resource "aws_s3_bucket_policy" "site" {
+  bucket = var.site_bucket_name
+  policy = data.aws_iam_policy_document.site_bucket.json
 }

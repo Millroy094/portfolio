@@ -1,49 +1,39 @@
 # Backend - GraphQL API
 
-Apollo Server GraphQL API running on AWS Lambda.
+GraphQL API for the portfolio, built with TypeGraphQL and Dynamoose and run as an AWS Lambda
+behind a Function URL.
 
-## Setup
+## Commands
 
 ```bash
-pnpm install
-pnpm dev        # http://localhost:4000/graphql
-pnpm build      # Build for Lambda
+pnpm build        # tsc (decorator metadata) + esbuild bundle -> dist/index.mjs
+pnpm type-check
 ```
 
 ## Structure
 
-- `src/index.ts` - Apollo Server handler
-- `src/auth/` - JWT authentication
-- `src/database/` - Dynamoose models
-- `src/graphql/` - TypeGraphQL resolvers
-- `src/services/` - S3 operations
+- `src/index.ts` - Lambda handler (executes the schema with `graphql()`)
+- `src/auth.ts` - Cognito access-token verification and `@Authorized` checker
+- `src/database/models.ts` - Single-document profile model
+- `src/graphql/` - Types and resolvers
+- `src/services/s3.ts` - Presigned upload/download URLs for avatars and badges
 
-## Build Output
+## API
 
-```
-dist/           → Lambda function code
-layer/nodejs/   → Lambda layer (node_modules)
-```
+| Operation | Auth | Purpose |
+| --- | --- | --- |
+| `profile` | public | The profile, with presigned `avatarUrl` and badge `url`s |
+| `assetUrl(key)` | public | Presigned URL for an `avatars/` or `badges/` key |
+| `saveProfile(input)` | Cognito access token | Replace the profile |
+| `createUploadUrl(kind, fileName, contentType)` | Cognito access token | Presigned PUT for an image upload |
 
-## Environment Variables
+Send `Authorization: Bearer <access token>` for authenticated operations.
 
-```
-AWS_REGION=us-east-1
-JWT_SECRET=your-secret
-COGNITO_USER_POOL_ID=pool-id
-```
+## Environment variables
 
-## Deployment
-
-```bash
-pnpm build           # Builds dist/ and layer/
-cd infra
-terraform apply      # Deploys to Lambda
-```
-
-## GraphQL Endpoint
-
-After deployment, available at:
-```
-https://yourdomain.com/api/graphql
-```
+| Name | Description |
+| --- | --- |
+| `PROFILE_TABLE` | DynamoDB table name |
+| `ASSETS_BUCKET` | S3 bucket for uploads |
+| `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` | Token verification; writes are rejected if unset |
+| `DYNAMODB_ENDPOINT` | Optional, for local DynamoDB |

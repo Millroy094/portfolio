@@ -1,22 +1,28 @@
+variable "name_prefix" {
+  type = string
+}
+
 variable "aws_region" {
   type = string
 }
 
-variable "environment" {
-  type = string
+variable "open_next_dir" {
+  type        = string
+  description = "Path to the frontend's .open-next build output"
 }
 
-variable "lambda_memory_mb" {
+variable "server_memory_mb" {
   type    = number
-  default = 512
+  default = 1024
 }
 
-variable "lambda_timeout_seconds" {
+variable "server_timeout_seconds" {
   type    = number
   default = 30
 }
 
-variable "domain" {
-  type    = string
-  default = "localhost:3000"
+variable "app_environment" {
+  type        = map(string)
+  description = "Runtime environment variables for the Next.js server"
+  default     = {}
 }

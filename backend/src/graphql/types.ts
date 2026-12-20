@@ -1,480 +1,250 @@
-import "reflect-metadata";
-import { ObjectType, Field, ID, InputType, Int } from "type-graphql";
+import { Field, InputType, Int, ObjectType, registerEnumType } from "type-graphql";
 
-@ObjectType()
+export enum AssetKind {
+  AVATAR = "avatars",
+  BADGE = "badges",
+}
+
+registerEnumType(AssetKind, { name: "AssetKind" });
+
+@ObjectType("Badge")
+export class BadgeType {
+  @Field(() => String)
+  key!: string;
+
+  @Field(() => String)
+  label!: string;
+
+  @Field(() => String, { nullable: true })
+  url?: string;
+}
+
+@ObjectType("Experience")
+@InputType("ExperienceInput")
+export class ExperienceType {
+  @Field(() => String)
+  organization!: string;
+
+  @Field(() => String)
+  title!: string;
+
+  @Field(() => Int)
+  year!: number;
+}
+
+@ObjectType("Education")
+@InputType("EducationInput")
+export class EducationType {
+  @Field(() => String)
+  institute!: string;
+
+  @Field(() => String)
+  qualification!: string;
+
+  @Field(() => Int)
+  year!: number;
+}
+
+@ObjectType("Project")
+@InputType("ProjectInput")
+export class ProjectType {
+  @Field(() => String)
+  name!: string;
+
+  @Field(() => String, { nullable: true })
+  description?: string;
+
+  @Field(() => String, { nullable: true })
+  url?: string;
+}
+
+@ObjectType("MediumPost")
+@InputType("MediumPostInput")
+export class MediumPostType {
+  @Field(() => String)
+  title!: string;
+
+  @Field(() => String)
+  link!: string;
+
+  @Field(() => String, { nullable: true })
+  description?: string;
+
+  @Field(() => String, { nullable: true })
+  imageUrl?: string;
+
+  @Field(() => String, { nullable: true })
+  publishedAt?: string;
+}
+
+@ObjectType("Visibility")
+@InputType("VisibilityInput")
+export class VisibilityType {
+  @Field(() => Boolean)
+  roles!: boolean;
+
+  @Field(() => Boolean)
+  badges!: boolean;
+
+  @Field(() => Boolean)
+  aboutMe!: boolean;
+
+  @Field(() => Boolean)
+  experiences!: boolean;
+
+  @Field(() => Boolean)
+  education!: boolean;
+
+  @Field(() => Boolean)
+  projects!: boolean;
+
+  @Field(() => Boolean)
+  skills!: boolean;
+
+  @Field(() => Boolean)
+  posts!: boolean;
+}
+
+@ObjectType("Profile")
 export class ProfileType {
-  @Field(() => ID)
-  id!: string;
-
-  @Field()
+  @Field(() => String)
   fullName!: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   punchLine?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
+  avatarKey?: string;
+
+  @Field(() => String, { nullable: true })
   avatarUrl?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   linkedIn?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   github?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   stackOverflow?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   medium?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   resume?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   aboutMe?: string;
 
-  @Field(() => [String], { nullable: true })
-  skills?: string[];
-
-  @Field()
+  @Field(() => String)
   seoTitle!: string;
 
-  @Field()
+  @Field(() => String)
   seoDescription!: string;
 
-  @Field()
-  showRoles!: boolean;
+  @Field(() => [String])
+  skills!: string[];
 
-  @Field()
-  showBadges!: boolean;
+  @Field(() => [String])
+  roles!: string[];
 
-  @Field()
-  showAboutMe!: boolean;
+  @Field(() => [BadgeType])
+  badges!: BadgeType[];
 
-  @Field()
-  showExperiences!: boolean;
+  @Field(() => [ExperienceType])
+  experiences!: ExperienceType[];
 
-  @Field()
-  showEducation!: boolean;
+  @Field(() => [EducationType])
+  education!: EducationType[];
 
-  @Field()
-  showProjects!: boolean;
+  @Field(() => [ProjectType])
+  projects!: ProjectType[];
 
-  @Field()
-  showSkills!: boolean;
+  @Field(() => [MediumPostType])
+  mediumPosts!: MediumPostType[];
 
-  @Field()
-  showPosts!: boolean;
+  @Field(() => VisibilityType)
+  visibility!: VisibilityType;
 
-  @Field(() => [RoleType], { nullable: true })
-  roles?: RoleType[];
-
-  @Field(() => [BadgeType], { nullable: true })
-  badges?: BadgeType[];
-
-  @Field(() => [ExperienceType], { nullable: true })
-  experiences?: ExperienceType[];
-
-  @Field(() => [EducationType], { nullable: true })
-  education?: EducationType[];
-
-  @Field(() => [ProjectType], { nullable: true })
-  projects?: ProjectType[];
-
-  @Field(() => [MediumPostType], { nullable: true })
-  mediumPosts?: MediumPostType[];
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
+  @Field(() => Date, { nullable: true })
   updatedAt?: Date;
 }
 
-@ObjectType()
-export class RoleType {
-  @Field(() => ID)
-  id!: string;
+@InputType("BadgeInput")
+export class BadgeInput {
+  @Field(() => String)
+  key!: string;
 
-  @Field(() => ID)
-  profileId!: string;
-
-  @Field()
-  value!: string;
-
-  @Field(() => Int)
-  order!: number;
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
-  updatedAt?: Date;
-}
-
-@ObjectType()
-export class BadgeType {
-  @Field(() => ID)
-  id!: string;
-
-  @Field(() => ID)
-  profileId!: string;
-
-  @Field({ nullable: true })
-  value?: string;
-
-  @Field()
+  @Field(() => String)
   label!: string;
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
-  updatedAt?: Date;
 }
 
-@ObjectType()
-export class ExperienceType {
-  @Field(() => ID)
-  id!: string;
-
-  @Field(() => ID)
-  profileId!: string;
-
-  @Field()
-  organization!: string;
-
-  @Field()
-  title!: string;
-
-  @Field(() => Int)
-  year!: number;
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
-  updatedAt?: Date;
-}
-
-@ObjectType()
-export class EducationType {
-  @Field(() => ID)
-  id!: string;
-
-  @Field(() => ID)
-  profileId!: string;
-
-  @Field()
-  institute!: string;
-
-  @Field()
-  qualification!: string;
-
-  @Field(() => Int)
-  year!: number;
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
-  updatedAt?: Date;
-}
-
-@ObjectType()
-export class ProjectType {
-  @Field(() => ID)
-  id!: string;
-
-  @Field(() => ID)
-  profileId!: string;
-
-  @Field()
-  name!: string;
-
-  @Field({ nullable: true })
-  description?: string;
-
-  @Field({ nullable: true })
-  url?: string;
-
-  @Field(() => Int)
-  order!: number;
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
-  updatedAt?: Date;
-}
-
-@ObjectType()
-export class MediumPostType {
-  @Field(() => ID)
-  id!: string;
-
-  @Field(() => ID)
-  profileId!: string;
-
-  @Field()
-  title!: string;
-
-  @Field()
-  link!: string;
-
-  @Field({ nullable: true })
-  description?: string;
-
-  @Field({ nullable: true })
-  imageUrl?: string;
-
-  @Field({ nullable: true })
-  publishedAt?: string;
-
-  @Field(() => Int)
-  order!: number;
-
-  @Field({ nullable: true })
-  createdAt?: Date;
-
-  @Field({ nullable: true })
-  updatedAt?: Date;
-}
-
-// Input Types
-@InputType()
-export class CreateProfileInput {
-  @Field()
+@InputType("ProfileInput")
+export class ProfileInput {
+  @Field(() => String)
   fullName!: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   punchLine?: string;
 
-  @Field({ nullable: true })
-  avatarKey?: string;
+  @Field(() => String)
+  avatarKey!: string;
 
-  @Field()
-  seoTitle!: string;
-
-  @Field()
-  seoDescription!: string;
-}
-
-@InputType()
-export class UpdateProfileInput {
-  @Field({ nullable: true })
-  fullName?: string;
-
-  @Field({ nullable: true })
-  punchLine?: string;
-
-  @Field({ nullable: true })
-  avatarKey?: string;
-
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   linkedIn?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   github?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   stackOverflow?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   medium?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   resume?: string;
 
-  @Field({ nullable: true })
+  @Field(() => String, { nullable: true })
   aboutMe?: string;
 
-  @Field(() => [String], { nullable: true })
-  skills?: string[];
+  @Field(() => String)
+  seoTitle!: string;
 
-  @Field({ nullable: true })
-  seoTitle?: string;
+  @Field(() => String)
+  seoDescription!: string;
 
-  @Field({ nullable: true })
-  seoDescription?: string;
+  @Field(() => [String])
+  skills!: string[];
 
-  @Field({ nullable: true })
-  showRoles?: boolean;
+  @Field(() => [String])
+  roles!: string[];
 
-  @Field({ nullable: true })
-  showBadges?: boolean;
+  @Field(() => [BadgeInput])
+  badges!: BadgeInput[];
 
-  @Field({ nullable: true })
-  showAboutMe?: boolean;
+  @Field(() => [ExperienceType])
+  experiences!: ExperienceType[];
 
-  @Field({ nullable: true })
-  showExperiences?: boolean;
+  @Field(() => [EducationType])
+  education!: EducationType[];
 
-  @Field({ nullable: true })
-  showEducation?: boolean;
+  @Field(() => [ProjectType])
+  projects!: ProjectType[];
 
-  @Field({ nullable: true })
-  showProjects?: boolean;
+  @Field(() => [MediumPostType])
+  mediumPosts!: MediumPostType[];
 
-  @Field({ nullable: true })
-  showSkills?: boolean;
-
-  @Field({ nullable: true })
-  showPosts?: boolean;
+  @Field(() => VisibilityType)
+  visibility!: VisibilityType;
 }
 
-@InputType()
-export class CreateRoleInput {
-  @Field()
-  value!: string;
+@ObjectType("UploadTarget")
+export class UploadTarget {
+  @Field(() => String)
+  key!: string;
 
-  @Field(() => Int)
-  order!: number;
-}
-
-@InputType()
-export class UpdateRoleInput {
-  @Field({ nullable: true })
-  value?: string;
-
-  @Field(() => Int, { nullable: true })
-  order?: number;
-}
-
-@InputType()
-export class CreateBadgeInput {
-  @Field()
-  value!: string;
-
-  @Field()
-  label!: string;
-}
-
-@InputType()
-export class UpdateBadgeInput {
-  @Field({ nullable: true })
-  value?: string;
-
-  @Field({ nullable: true })
-  label?: string;
-}
-
-@InputType()
-export class CreateExperienceInput {
-  @Field()
-  organization!: string;
-
-  @Field()
-  title!: string;
-
-  @Field(() => Int)
-  year!: number;
-}
-
-@InputType()
-export class UpdateExperienceInput {
-  @Field({ nullable: true })
-  organization?: string;
-
-  @Field({ nullable: true })
-  title?: string;
-
-  @Field(() => Int, { nullable: true })
-  year?: number;
-}
-
-@InputType()
-export class CreateEducationInput {
-  @Field()
-  institute!: string;
-
-  @Field()
-  qualification!: string;
-
-  @Field(() => Int)
-  year!: number;
-}
-
-@InputType()
-export class UpdateEducationInput {
-  @Field({ nullable: true })
-  institute?: string;
-
-  @Field({ nullable: true })
-  qualification?: string;
-
-  @Field(() => Int, { nullable: true })
-  year?: number;
-}
-
-@InputType()
-export class CreateProjectInput {
-  @Field()
-  name!: string;
-
-  @Field({ nullable: true })
-  description?: string;
-
-  @Field({ nullable: true })
-  url?: string;
-
-  @Field(() => Int)
-  order!: number;
-}
-
-@InputType()
-export class UpdateProjectInput {
-  @Field({ nullable: true })
-  name?: string;
-
-  @Field({ nullable: true })
-  description?: string;
-
-  @Field({ nullable: true })
-  url?: string;
-
-  @Field(() => Int, { nullable: true })
-  order?: number;
-}
-
-@InputType()
-export class CreateMediumPostInput {
-  @Field()
-  title!: string;
-
-  @Field()
-  link!: string;
-
-  @Field({ nullable: true })
-  description?: string;
-
-  @Field({ nullable: true })
-  imageUrl?: string;
-
-  @Field({ nullable: true })
-  publishedAt?: string;
-
-  @Field(() => Int)
-  order!: number;
-}
-
-@InputType()
-export class UpdateMediumPostInput {
-  @Field({ nullable: true })
-  title?: string;
-
-  @Field({ nullable: true })
-  link?: string;
-
-  @Field({ nullable: true })
-  description?: string;
-
-  @Field({ nullable: true })
-  imageUrl?: string;
-
-  @Field({ nullable: true })
-  publishedAt?: string;
-
-  @Field(() => Int, { nullable: true })
-  order?: number;
+  @Field(() => String)
+  url!: string;
 }

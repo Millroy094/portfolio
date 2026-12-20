@@ -1,47 +1,37 @@
 # Frontend - Next.js
 
-Next.js application running on AWS Lambda via OpenNext.
+Next.js 16 app deployed to AWS Lambda with [OpenNext](https://opennext.js.org/aws).
 
-## Setup
+## Commands
 
 ```bash
-pnpm install
-pnpm dev        # http://localhost:3000
-pnpm build      # Build for Lambda
+pnpm dev            # http://localhost:3000
+pnpm build          # next build
+pnpm build:lambda   # OpenNext bundle in .open-next/ (used for deployment)
+pnpm lint
+pnpm type-check
 ```
 
 ## Structure
 
-- `app/` - Next.js app directory
-- `components/` - React components
-- `hooks/` - Custom hooks
-- `lib/` - Utilities
-- `services/` - API clients
+- `app/` - Routes, including `auth/{login,callback,logout}` route handlers and the `admin` editor
+- `proxy.ts` - Protects `/admin`: verifies the access token and refreshes it when expired
+- `lib/auth/` - Cognito OAuth (PKCE) helpers and session cookies
+- `lib/graphql.ts` - Server-side GraphQL client
+- `open-next.config.ts` - S3 incremental cache, in-process revalidation, no tag cache
 
-## Configuration
+## Environment variables
 
-- `next.config.ts` - Next.js config
-- `open-next.config.ts` - OpenNext (Lambda) config
-- `tailwind.config.ts` - Tailwind CSS
+Runtime (set on the Lambda by Terraform; put them in `.env.local` for `pnpm dev`):
 
-## Build Output
+| Name | Description |
+| --- | --- |
+| `PUBLIC_URL` | Public site origin, e.g. `https://www.example.com` (also needed at build time) |
+| `GRAPHQL_URL` | Backend Function URL |
+| `COGNITO_DOMAIN` | Cognito hosted domain, e.g. `https://<prefix>.auth.eu-west-2.amazoncognito.com` |
+| `COGNITO_CLIENT_ID`, `COGNITO_USER_POOL_ID` | Cognito app client and user pool |
+| `OIDC_PROVIDER_NAME` | Name of the Cognito OIDC identity provider |
 
-```
-.open-next/
-├── server/     → Lambda function code
-└── static/     → S3 static files
-```
+Build time: `NEXT_PUBLIC_G_TAG` (Google Analytics) and `PUBLIC_URL`.
 
-## Environment Variables
-
-```
-NEXT_PUBLIC_API_URL=https://yourdomain.com/api
-```
-
-## Deployment
-
-```bash
-pnpm build           # Builds .open-next/
-cd infra
-terraform apply      # Uploads to Lambda + S3
-```
+To sign in locally, add `http://localhost:3000` to the Terraform `extra_site_origins` variable.

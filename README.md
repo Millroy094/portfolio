@@ -1,85 +1,44 @@
 # Portfolio - Serverless Monorepo
 
-Production-ready serverless portfolio with Next.js frontend, GraphQL backend, and AWS infrastructure.
+Next.js portfolio with an admin editor, a GraphQL API, and Terraform-managed AWS infrastructure.
 
 ## Structure
 
 ```
 portfolio/
-├── frontend/          Next.js app (Lambda + CloudFront)
-├── backend/           GraphQL API (Lambda)
-├── infra/             Terraform configuration
-└── pnpm-workspace.yaml
-```
-
-## Quick Start
-
-```bash
-pnpm install
-pnpm build
-pnpm dev
-```
-
-## Commands
-
-```bash
-pnpm dev              # Frontend dev server
-pnpm build            # Build frontend & backend
-pnpm build:frontend   # Frontend only
-pnpm build:backend    # Backend only
-pnpm deploy           # Deploy all
-pnpm deploy:frontend  # Deploy frontend only
-pnpm deploy:backend   # Deploy backend only
+├── frontend/   Next.js 16 app, deployed to Lambda with OpenNext
+├── backend/    GraphQL API (TypeGraphQL + Dynamoose) on Lambda
+├── infra/      Terraform (live = AWS via Terraform Cloud, local = ministack)
+└── scripts/    Local development helpers
 ```
 
 ## Architecture
 
-- **Frontend**: Next.js 16 → Lambda (via OpenNext) → CloudFront CDN
-- **Backend**: GraphQL API → Lambda → DynamoDB + S3
-- **CloudFront**: Single distribution serving both frontend and backend
+```
+www.<domain> ─▶ CloudFront
+                ├─ /_next/image*         ─▶ Image optimizer Lambda
+                ├─ /_next/*, public files ─▶ S3 (site bucket, _assets/)
+                └─ everything else        ─▶ Next.js server Lambda ─▶ GraphQL Lambda ─▶ DynamoDB
+                                                                                     └▶ S3 (uploads)
+Admin sign-in: Cognito hosted UI federated with an external OIDC provider (code flow + PKCE).
+```
 
-All requests go through CloudFront:
-- `/` → Frontend Lambda
-- `/api/*` → Backend Lambda  
-- `/_next/static/*` → S3 (cached 1 year)
-- `/public/*` → S3 (cached 24hrs)
+- Public pages read the profile without authentication; the GraphQL response is cached for 30 minutes.
+- Admin writes require a Cognito access token, verified by both the Next.js proxy and the GraphQL Lambda.
+- Avatars and badges are uploaded from the browser to S3 with presigned URLs.
 
-## Infrastructure
-
-Frontend and backend share the same CloudFront distribution. Backend Lambda is proxied through cache behaviors:
-- `/api/graphql*` → Backend Lambda (no cache)
-- `/api/*` → Backend Lambda (no cache)
-
-See `infra/frontend.tf` for complete configuration.
-
-## Development
+## Commands
 
 ```bash
-# Terminal 1: Frontend
-pnpm dev
-
-# Terminal 2: Backend (optional)
-pnpm --filter=backend dev
+pnpm install
+pnpm dev          # Frontend dev server (needs GRAPHQL_URL etc., see frontend/README.md)
+pnpm build        # OpenNext frontend bundle + backend bundle
+pnpm lint
+pnpm type-check
+pnpm tf:plan      # Plan infra/live (needs a build first)
 ```
 
 ## Deployment
 
-```bash
-pnpm deploy
-
-# Or specific:
-pnpm deploy:frontend
-pnpm deploy:backend
-pnpm tf:plan
-pnpm tf:apply
-```
-
-## Cost
-
-~$18-35/month (Lambda, CloudFront, DynamoDB, S3)
-
-## Docs
-
-- `frontend/README.md` - Next.js development
-- `backend/README.md` - GraphQL API
-- `infra/README.md` - Terraform deployment
+Pushes to `main` run `.github/workflows/deploy.yml`: lint, build, `terraform plan`, then `terraform apply`.
+See `infra/README.md` for the required GitHub variables/secrets and the custom-domain steps.

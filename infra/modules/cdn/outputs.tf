@@ -1,14 +1,22 @@
 output "cloudfront_domain" {
-  value       = aws_cloudfront_distribution.this.domain_name
-  description = "CloudFront distribution domain name"
+  value = aws_cloudfront_distribution.this.domain_name
 }
 
 output "cloudfront_id" {
-  value       = aws_cloudfront_distribution.this.id
-  description = "CloudFront distribution ID"
+  value = aws_cloudfront_distribution.this.id
 }
 
-output "oai_arn" {
-  value       = aws_cloudfront_origin_access_identity.this.iam_arn
-  description = "CloudFront OAI ARN for S3 bucket access"
+output "certificate_validation_records" {
+  description = "Add these CNAME records at your DNS provider to validate the certificate"
+  value = var.domain == "" ? [] : [
+    for o in aws_acm_certificate.site[0].domain_validation_options : {
+      name  = o.resource_record_name
+      type  = o.resource_record_type
+      value = o.resource_record_value
+    }
+  ]
+}
+
+output "certificate_status" {
+  value = var.domain == "" ? null : aws_acm_certificate.site[0].status
 }

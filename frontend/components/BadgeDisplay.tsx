@@ -1,8 +1,9 @@
 "use client";
 
-import { getUrl } from "aws-amplify/storage";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+
+import { getAssetUrl } from "@/app/admin/AdminForm/actions/assets";
 
 export function BadgeDisplay({ value }: { value: File | string }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -15,8 +16,7 @@ export function BadgeDisplay({ value }: { value: File | string }) {
       }
 
       if (value && value.length > 0) {
-        const { url } = await getUrl({ path: value });
-        setUrl(url.toString());
+        setUrl(await getAssetUrl(value));
       }
     }
 

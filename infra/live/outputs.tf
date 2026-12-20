@@ -1,25 +1,37 @@
+output "site_url" {
+  value = local.site_url
+}
+
 output "cloudfront_domain" {
+  description = "Point a CNAME for www.<domain> at this value"
   value       = module.cdn.cloudfront_domain
-  description = "CloudFront distribution domain"
 }
 
 output "cloudfront_id" {
-  value       = module.cdn.cloudfront_id
-  description = "CloudFront distribution ID"
+  value = module.cdn.cloudfront_id
 }
 
-output "backend_lambda" {
-  value = module.backend.lambda_name
+output "certificate_validation_records" {
+  value = module.cdn.certificate_validation_records
 }
 
-output "frontend_lambda" {
-  value = module.frontend.lambda_arn
+output "certificate_status" {
+  value = module.cdn.certificate_status
 }
 
-output "s3_bucket" {
-  value = module.frontend.s3_bucket
+output "graphql_url" {
+  value = module.backend.graphql_url
 }
 
-output "dynamodb_tables" {
-  value = module.shared.dynamodb_tables
+output "oidc_redirect_uri" {
+  description = "Register this redirect URI with the external OIDC provider"
+  value       = module.auth.oidc_redirect_uri
+}
+
+output "uploads_bucket" {
+  value = module.shared.uploads_bucket_name
+}
+
+output "profile_table" {
+  value = module.shared.profile_table_name
 }

@@ -1,70 +1,14 @@
-"use client";
-
-import { getCurrentUser, signInWithRedirect } from "aws-amplify/auth";
-import { Hub } from "aws-amplify/utils";
-import { Loader2, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import Image from "next/image";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
 
-function LoginPageContent() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [checking, setChecking] = useState(true);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(() => {
-    const oauthError = searchParams.get("error");
-    if (oauthError) console.error("OAuth error on /login:", oauthError);
-    return oauthError;
-  });
+export const dynamic = "force-dynamic";
 
-  useEffect(() => {
-    let cancelled = false;
-
-    router.prefetch("/admin");
-
-    const unsubscribe = Hub.listen("auth", ({ payload }) => {
-      if (payload.event === "signedIn") {
-        router.replace("/admin");
-      }
-      if (payload.event === "signInWithRedirect_failure") {
-        console.error("signInWithRedirect failed:", payload.data?.error);
-        if (!cancelled) {
-          setError("Sign in failed. Please try again.");
-          setStarting(false);
-        }
-      }
-    });
-
-    (async () => {
-      try {
-        // Already signed in (e.g. back button after auth) - skip the button.
-        await getCurrentUser();
-        if (!cancelled) router.replace("/admin");
-      } catch {
-        if (!cancelled) setChecking(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-      unsubscribe();
-    };
-  }, [router]);
-
-  const handleSignIn = async () => {
-    setError(null);
-    setStarting(true);
-    try {
-      await signInWithRedirect({
-        provider: { custom: process.env.NEXT_PUBLIC_OIDC_PROVIDER_NAME ?? "Auth" },
-      });
-    } catch (redirectError) {
-      console.error("signInWithRedirect threw:", redirectError);
-      setError("Could not start sign in. Please try again.");
-      setStarting(false);
-    }
-  };
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
 
   return (
     <main
@@ -81,39 +25,25 @@ function LoginPageContent() {
           </p>
         </div>
 
-        {checking ? (
-          <Loader2 className="h-8 w-8 animate-spin text-neutral-300" />
-        ) : (
-          <div className="flex w-full flex-col items-center gap-4">
-            {error && (
-              <p className="rounded-lg border border-red-900/40 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {error}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={handleSignIn}
-              disabled={starting}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-100 px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-70"
+        <div className="flex w-full flex-col items-center gap-4">
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-red-900/40 bg-red-950/30 px-3 py-2 text-sm text-red-300"
             >
-              {starting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <LogIn className="h-4 w-4" />
-              )}
-              {starting ? "Redirecting..." : "Sign in with SSO"}
-            </button>
-          </div>
-        )}
+              {error}
+            </p>
+          )}
+          {/* Plain navigation: the route handler starts the OAuth redirect. */}
+          <a
+            href="/auth/login"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-100 px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-neutral-200"
+          >
+            <LogIn className="h-4 w-4" />
+            Sign in with SSO
+          </a>
+        </div>
       </div>
     </main>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense>
-      <LoginPageContent />
-    </Suspense>
   );
 }

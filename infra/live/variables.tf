@@ -3,28 +3,60 @@ variable "aws_region" {
   default = "eu-west-2"
 }
 
-variable "project_name" {
-  type    = string
-  default = "portfolio"
-}
-
 variable "environment" {
   type    = string
   default = "prod"
 }
 
-variable "lambda_memory_mb" {
-  type    = number
-  default = 1024
-}
-
-variable "lambda_timeout_seconds" {
-  type    = number
-  default = 60
-}
-
 variable "domain" {
   type        = string
-  description = "Custom domain (e.g., yourdomain.com)"
+  description = "Apex domain (e.g. example.com); the site is served at https://www.<domain>"
+}
+
+variable "custom_domain_enabled" {
+  type        = bool
+  description = "Attach www.<domain> to CloudFront. Set to true once the ACM validation CNAME is in place and the certificate is ISSUED."
+  default     = false
+}
+
+variable "cognito_domain_prefix" {
+  type        = string
+  description = "Globally unique Cognito hosted-domain prefix. Defaults to one derived from the domain."
   default     = ""
+}
+
+variable "extra_site_origins" {
+  type        = list(string)
+  description = "Additional origins allowed for OAuth callbacks and asset uploads (e.g. http://localhost:3000)"
+  default     = []
+}
+
+variable "oidc_provider_name" {
+  type    = string
+  default = "Auth"
+}
+
+variable "oidc_issuer_url" {
+  type        = string
+  description = "Issuer URL of the external OIDC provider used for admin sign-in"
+}
+
+variable "oidc_client_id" {
+  type      = string
+  sensitive = true
+}
+
+variable "oidc_client_secret" {
+  type      = string
+  sensitive = true
+}
+
+variable "backend_memory_mb" {
+  type    = number
+  default = 512
+}
+
+variable "frontend_memory_mb" {
+  type    = number
+  default = 1024
 }

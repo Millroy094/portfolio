@@ -1,12 +1,12 @@
 "use client";
 
-import { getUrl } from "aws-amplify/storage";
 import { Upload, UserRound } from "lucide-react";
 import Image from "next/image";
 import { JSX, useEffect, useState } from "react";
 import * as React from "react";
 import { Control, Controller, FieldErrors } from "react-hook-form";
 
+import { getAssetUrl } from "@/app/admin/AdminForm/actions/assets";
 import { ProfileSchemaType } from "@/app/admin/AdminForm/schema";
 import AvatarCropper from "@/components/controls/AvatorCropper";
 import { FormSection } from "@/components/FormSection";
@@ -30,8 +30,7 @@ function AvatarDisplay({ value }: { value?: File | string | null }): JSX.Element
       if (value instanceof File) {
         setUrl(URL.createObjectURL(value));
       } else if (typeof value === "string" && value.length > 0) {
-        const { url } = await getUrl({ path: value });
-        setUrl(url.toString());
+        setUrl(await getAssetUrl(value));
       } else {
         setUrl(null);
       }

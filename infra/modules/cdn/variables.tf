@@ -1,32 +1,40 @@
-variable "aws_region" {
+variable "name_prefix" {
   type = string
 }
 
-variable "environment" {
+variable "domain" {
+  type        = string
+  description = "Apex domain (e.g. example.com); the site is served at www.<domain>. Empty to skip the custom domain."
+  default     = ""
+}
+
+variable "custom_domain_enabled" {
+  type        = bool
+  description = "Attach www.<domain> to CloudFront. Enable only after the ACM validation record has been added and the certificate is ISSUED."
+  default     = false
+}
+
+variable "site_bucket_name" {
   type = string
 }
 
-variable "s3_bucket_id" {
-  type        = string
-  description = "S3 bucket ID for assets"
+variable "site_bucket_arn" {
+  type = string
 }
 
-variable "s3_bucket_arn" {
-  type        = string
-  description = "S3 bucket ARN for assets"
+variable "site_bucket_regional_domain" {
+  type = string
 }
 
-variable "s3_bucket_regional_domain" {
-  type        = string
-  description = "S3 bucket regional domain name"
+variable "server_function_url" {
+  type = string
 }
 
-variable "frontend_lambda_domain" {
-  type        = string
-  description = "Frontend Lambda domain/endpoint"
+variable "image_function_url" {
+  type = string
 }
 
-variable "backend_lambda_domain" {
-  type        = string
-  description = "Backend Lambda domain/endpoint"
+variable "open_next_behaviors" {
+  type        = list(object({ pattern = string, origin = string }))
+  description = "The `behaviors` list from .open-next/open-next.output.json"
 }

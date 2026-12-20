@@ -1,51 +1,38 @@
-import { S3Client, GetObjectCommand, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-const s3Client = new S3Client({ region: process.env.AWS_REGION || "eu-west-2" });
-const bucketName = process.env.S3_BUCKET || "portfolio-assets";
+const s3 = new S3Client({});
 
-export async function getSignedDownloadUrl(key: string, expirationSeconds: number = 3600): Promise<string> {
-  try {
-    const command = new GetObjectCommand({
-      Bucket: bucketName,
-      Key: key,
-    });
-    const url = await getSignedUrl(s3Client, command, { expiresIn: expirationSeconds });
-    return url;
-  } catch (error) {
-    console.error("Error generating download URL:", error);
-    throw error;
-  }
+const ASSET_PREFIXES = ["avatars/", "badges/"] as const;
+const URL_TTL_SECONDS = 3600;
+
+function bucket(): string {
+  const name = process.env.ASSETS_BUCKET;
+  if (!name) throw new Error("ASSETS_BUCKET is not configured");
+  return name;
 }
 
-export async function getSignedUploadUrl(key: string, contentType: string, expirationSeconds: number = 3600): Promise<string> {
-  try {
-    const command = new PutObjectCommand({
-      Bucket: bucketName,
-      Key: key,
-      ContentType: contentType,
-    });
-    const url = await getSignedUrl(s3Client, command, { expiresIn: expirationSeconds });
-    return url;
-  } catch (error) {
-    console.error("Error generating upload URL:", error);
-    throw error;
-  }
+export function isAssetKey(key: string): boolean {
+  return ASSET_PREFIXES.some((prefix) => key.startsWith(prefix)) && !key.includes("..");
 }
 
-export async function deleteS3Object(key: string): Promise<void> {
-  try {
-    const command = new DeleteObjectCommand({
-      Bucket: bucketName,
-      Key: key,
-    });
-    await s3Client.send(command);
-  } catch (error) {
-    console.error("Error deleting S3 object:", error);
-    throw error;
-  }
+export function buildAssetKey(prefix: "avatars" | "badges", fileName: string): string {
+  const safeName = fileName.replace(/[^\w.-]+/g, "-").slice(-100) || "file";
+  return `${prefix}/${Date.now()}-${safeName}`;
 }
 
-export function getBucketName(): string {
-  return bucketName;
+export async function getDownloadUrl(key: string): Promise<string> {
+  if (!isAssetKey(key)) throw new Error(`Invalid asset key: ${key}`);
+  return getSignedUrl(s3, new GetObjectCommand({ Bucket: bucket(), Key: key }), {
+    expiresIn: URL_TTL_SECONDS,
+  });
+}
+
+export async function getUploadUrl(key: string, contentType: string): Promise<string> {
+  if (!isAssetKey(key)) throw new Error(`Invalid asset key: ${key}`);
+  return getSignedUrl(
+    s3,
+    new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: contentType }),
+    { expiresIn: 300 },
+  );
 }

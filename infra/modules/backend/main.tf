@@ -1,104 +1,79 @@
-resource "aws_iam_role" "lambda_role" {
-  name = "portfolio-graphql-lambda-role"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "lambda.amazonaws.com"
-        }
-      }
-    ]
-  })
+data "archive_file" "lambda" {
+  type        = "zip"
+  source_dir  = var.source_dir
+  output_path = "${path.root}/.build/backend.zip"
 }
 
-resource "aws_iam_role_policy" "lambda_policy" {
-  name = "portfolio-graphql-lambda-policy"
-  role = aws_iam_role.lambda_role.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ]
-        Resource = "arn:aws:logs:*:*:*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "dynamodb:GetItem",
-          "dynamodb:PutItem",
-          "dynamodb:UpdateItem",
-          "dynamodb:DeleteItem",
-          "dynamodb:Query",
-          "dynamodb:Scan"
-        ]
-        Resource = "arn:aws:dynamodb:${var.aws_region}:${data.aws_caller_identity.current.account_id}:table/portfolio-*"
-      },
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject"
-        ]
-        Resource = "arn:aws:s3:::portfolio-*/*"
-      }
-    ]
-  })
+data "aws_iam_policy_document" "assume_lambda" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+  }
 }
 
-resource "aws_lambda_layer_version" "dependencies" {
-  filename   = "backend_layer.zip"
-  layer_name = "portfolio-backend-dependencies"
-  
-  source_code_hash = data.archive_file.layer.output_base64sha256
+resource "aws_iam_role" "this" {
+  name               = "${var.name_prefix}-graphql"
+  assume_role_policy = data.aws_iam_policy_document.assume_lambda.json
+}
 
-  compatible_runtimes = ["nodejs20.x"]
+resource "aws_iam_role_policy_attachment" "logs" {
+  role       = aws_iam_role.this.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+data "aws_iam_policy_document" "access" {
+  statement {
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    resources = [var.profile_table_arn]
+  }
+
+  statement {
+    actions   = ["s3:GetObject", "s3:PutObject"]
+    resources = ["${var.uploads_bucket_arn}/avatars/*", "${var.uploads_bucket_arn}/badges/*"]
+  }
+}
+
+resource "aws_iam_role_policy" "access" {
+  name   = "data-access"
+  role   = aws_iam_role.this.id
+  policy = data.aws_iam_policy_document.access.json
+}
+
+resource "aws_cloudwatch_log_group" "this" {
+  name              = "/aws/lambda/${var.name_prefix}-graphql"
+  retention_in_days = 30
 }
 
 resource "aws_lambda_function" "this" {
-  filename      = "backend_lambda.zip"
-  function_name = "portfolio-backend"
-  role          = aws_iam_role.lambda_role.arn
-  handler       = "index.handler"
-  runtime       = "nodejs20.x"
-  memory_size   = var.lambda_memory_mb
-  timeout       = var.lambda_timeout_seconds
-  architectures = ["arm64"]
-
-  layers = [aws_lambda_layer_version.dependencies.arn]
+  function_name    = "${var.name_prefix}-graphql"
+  role             = aws_iam_role.this.arn
+  filename         = data.archive_file.lambda.output_path
+  source_code_hash = data.archive_file.lambda.output_base64sha256
+  handler          = "index.handler"
+  runtime          = "nodejs24.x"
+  architectures    = ["arm64"]
+  memory_size      = var.memory_mb
+  timeout          = var.timeout_seconds
 
   environment {
     variables = {
-      AWS_REGION = var.aws_region
-      NODE_ENV   = "production"
+      NODE_ENV             = "production"
+      NODE_OPTIONS         = "--enable-source-maps"
+      PROFILE_TABLE        = var.profile_table_name
+      ASSETS_BUCKET        = var.uploads_bucket_name
+      COGNITO_USER_POOL_ID = var.cognito_user_pool_id
+      COGNITO_CLIENT_ID    = var.cognito_client_id
     }
   }
 
-  source_code_hash = data.archive_file.lambda.output_base64sha256
-
-  depends_on = [aws_iam_role_policy.lambda_policy]
+  depends_on = [aws_iam_role_policy_attachment.logs, aws_cloudwatch_log_group.this]
 }
 
-data "archive_file" "lambda" {
-  type        = "zip"
-  source_dir  = "../../backend/dist"
-  output_path = "backend_lambda.zip"
+# Public endpoint: reads are public by design and writes require a Cognito access token.
+resource "aws_lambda_function_url" "this" {
+  function_name      = aws_lambda_function.this.function_name
+  authorization_type = "NONE"
 }
-
-data "archive_file" "layer" {
-  type        = "zip"
-  source_dir  = "../../backend/layer/nodejs"
-  output_path = "backend_layer.zip"
-}
-
-data "aws_caller_identity" "current" {}

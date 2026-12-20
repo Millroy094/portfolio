@@ -1,46 +1,17 @@
-import type { Config } from 'open-next/types';
+import type { OpenNextConfig } from "@opennextjs/aws/types/open-next.js";
 
-export default {
+const config = {
   default: {
     override: {
-      wrapper: 'aws-lambda-wrapper',
-      converter: 'aws-lambda-converter',
-      incrementalCache: 'dynamodb',
-      tagCache: 'dynamodb',
-      queue: 'sqs',
-      incrementalCacheProps: {
-        tableName: process.env.NEXT_CACHE_TABLE || 'NextJSCache',
-      },
-      queueProps: {
-        queueName: process.env.NEXT_QUEUE_NAME || 'NextJSQueue',
-      },
+      wrapper: "aws-lambda",
+      converter: "aws-apigw-v2",
+      incrementalCache: "s3-lite",
+      // No revalidateTag/revalidatePath usage, so there is no tag cache table.
+      tagCache: "dummy",
+      // Revalidate stale cache entries in the server function instead of via SQS.
+      queue: "direct",
     },
   },
-  middleware: {
-    external: true,
-    override: {
-      wrapper: 'aws-lambda-wrapper',
-      converter: 'aws-lambda-converter',
-    },
-  },
-  imageOptimization: {
-    external: true,
-    override: {
-      wrapper: 'aws-lambda-wrapper',
-      converter: 'aws-lambda-converter',
-    },
-  },
-  staticGeneration: {
-    override: {
-      incrementalCache: 'dynamodb',
-      tagCache: 'dynamodb',
-      queue: 'sqs',
-      incrementalCacheProps: {
-        tableName: process.env.NEXT_CACHE_TABLE || 'NextJSCache',
-      },
-      queueProps: {
-        queueName: process.env.NEXT_QUEUE_NAME || 'NextJSQueue',
-      },
-    },
-  },
-} satisfies Config;
+} satisfies OpenNextConfig;
+
+export default config;

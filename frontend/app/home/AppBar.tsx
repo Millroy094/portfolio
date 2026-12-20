@@ -1,11 +1,11 @@
 "use client";
 
-import { useAuthenticator } from "@aws-amplify/ui-react";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import HideOnScroll from "@/components/HideOnScroll";
 import { useWebsiteData } from "@/context/WebsiteData";
+import { useSignedIn } from "@/hooks/useSignedIn";
 
 function normalizeId(label: string) {
   return label.toLowerCase().replace(/\s/g, "");
@@ -33,7 +33,7 @@ function EditIcon({ className = "" }) {
 
 export default function PortfolioAppBar() {
   const router = useRouter();
-  const { user } = useAuthenticator();
+  const signedIn = useSignedIn();
   const { data } = useWebsiteData();
 
   const headerRef = useRef<HTMLDivElement | null>(null);
@@ -158,7 +158,7 @@ export default function PortfolioAppBar() {
 
             <div className="grow" />
 
-            {user && (
+            {signedIn && (
               <button
                 onClick={() => router.push("/admin")}
                 className="
@@ -211,7 +211,7 @@ export default function PortfolioAppBar() {
             );
           })}
 
-          {user && (
+          {signedIn && (
             <button
               onClick={() => {
                 setMobileOpen(false);

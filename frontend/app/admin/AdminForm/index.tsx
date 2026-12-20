@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit3, Loader2, Lock, Save } from "lucide-react";
-import { useRouter } from "next/navigation";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   useForm,
@@ -21,9 +20,7 @@ import SeoSection from "@/app/admin/AdminForm/SeoSection";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useAuthState, waitForTokenRefresh } from "@/hooks/useAuthState";
-import { isAuthExpiredError } from "@/services/amplify/authUtils";
-import { uploadFileToS3 } from "@/services/amplify/storage/uploadFileToS3";
+import { uploadAsset } from "@/lib/uploadAsset";
 
 import AboutMeSection from "./AboutMeSection";
 import AvatarSection from "./AvatarSection";
@@ -38,8 +35,6 @@ type AdminFormProps = { data: ProfileSchemaType | null; profileId: string | null
 
 export default function AdminForm(props: AdminFormProps) {
   const { data, profileId } = props;
-  const router = useRouter();
-  const authState = useAuthState();
   const [formId, setFormId] = useState<string | null>(profileId);
   const [processing, setProcessing] = useState(false);
   const [isEditable, setIsEditable] = useState(false);
@@ -80,10 +75,6 @@ export default function AdminForm(props: AdminFormProps) {
 
   async function loadData() {
     try {
-      if (authState.isRefreshing) {
-        await waitForTokenRefresh();
-      }
-
       const { profileId, data } = await getProfileData();
 
       if (data && profileId) {
@@ -92,13 +83,6 @@ export default function AdminForm(props: AdminFormProps) {
       }
     } catch (error) {
       console.error("Failed to load profile data", error);
-
-      if (isAuthExpiredError(error)) {
-        toast.error("Your session has expired. Redirecting to login…");
-        router.replace("/login");
-        return;
-      }
-
       toast.error("Failed to retrieve profile. Please try again.");
     }
   }
@@ -151,7 +135,7 @@ export default function AdminForm(props: AdminFormProps) {
     let avatarKey: string | undefined;
 
     try {
-      avatarKey = await uploadFileToS3("avatars", data.avatar);
+      avatarKey = await uploadAsset("AVATAR", data.avatar);
     } catch (error) {
       console.error("Failed to upload avatar:", error);
       toast.error("Failed to upload avatar. Please try again.", {
@@ -168,7 +152,7 @@ export default function AdminForm(props: AdminFormProps) {
     try {
       uploads = await Promise.all(
         data.badges.map(async (i) => {
-          const key = await uploadFileToS3("badges", i.value);
+          const key = await uploadAsset("BADGE", i.value);
           if (!key) {
             throw new Error(`Failed to upload badge: ${i.label || "Unnamed badge"}`);
           }
@@ -307,10 +291,6 @@ export default function AdminForm(props: AdminFormProps) {
     setIsEditable(false);
     setProcessing(true);
     try {
-      if (authState.isRefreshing) {
-        await waitForTokenRefresh();
-      }
-
       const assets = await uploadAssets(data);
       const serializableData: ProfileSchemaType = {
         avatar: assets.avatarKey ?? (typeof data.avatar === "string" ? data.avatar : ""),
@@ -351,24 +331,7 @@ export default function AdminForm(props: AdminFormProps) {
       toast.success("Successfully saved profile", { theme: "colored" });
     } catch (error) {
       console.error(error);
-
-      if (isAuthExpiredError(error)) {
-        toast.error("Your session has expired. Redirecting to login…", { theme: "colored" });
-        setProcessing(false);
-        router.replace("/login");
-        return;
-      }
-
-      let errorMessage = "There was an error while saving profile";
-
-      if (
-        error instanceof Error &&
-        (error.message.includes("rate limiting") || error.message.includes("Rate exceeded"))
-      ) {
-        errorMessage = "Server is busy. Please wait a moment and try again.";
-      }
-
-      toast.error(errorMessage, {
+      toast.error("There was an error while saving profile", {
         theme: "colored",
       });
     }
@@ -513,25 +476,19 @@ export default function AdminForm(props: AdminFormProps) {
       <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-(--admin-drawer-border) bg-(--admin-drawer-bg) shadow-2xl">
         <div className="w-full px-4 sm:px-6 md:px-8 py-3 sm:py-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
-            {authState.isRefreshing && (
-              <Alert variant="info" className="m-0 text-xs sm:text-sm w-full sm:w-auto">
-                Refreshing session... Please wait.
-              </Alert>
-            )}
-
-            {hasChanges && !authState.isRefreshing && (
+            {hasChanges && (
               <Alert variant="warning" className="m-0 text-xs sm:text-sm w-full sm:w-auto">
                 You have unsaved changes
               </Alert>
             )}
 
-            {!hasChanges && !authState.isRefreshing && <div className="hidden sm:block" />}
+            {!hasChanges && <div className="hidden sm:block" />}
 
             <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <Button
                 variant="outline"
                 onClick={() => setIsEditable((prev) => !prev)}
-                disabled={hasChanges || authState.isRefreshing}
+                disabled={hasChanges}
                 className="gap-2 flex-1 sm:flex-initial h-10"
               >
                 {isEditable ? <Lock className="h-4 w-4" /> : <Edit3 className="h-4 w-4" />}
@@ -539,7 +496,7 @@ export default function AdminForm(props: AdminFormProps) {
               </Button>
 
               <Button
-                disabled={!isEditable || processing || authState.isRefreshing}
+                disabled={!isEditable || processing}
                 type="submit"
                 onClick={handleSubmit(onSubmit, onInvalid)}
                 className="gap-2 flex-1 sm:flex-initial h-10"

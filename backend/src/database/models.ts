@@ -1,25 +1,28 @@
 import dynamoose from "dynamoose";
 
-// Configure DynamoDB connection for local development or AWS
-if (process.env.NODE_ENV === "local" || process.env.DYNAMODB_ENDPOINT) {
-  const ddb = new dynamoose.aws.ddb.DynamoDB({
-    region: process.env.AWS_REGION || "eu-west-2",
-    endpoint: process.env.DYNAMODB_ENDPOINT,
-  });
-  dynamoose.aws.ddb.set(ddb);
+import type { Item } from "dynamoose/dist/Item.js";
+import type { SchemaDefinition } from "dynamoose/dist/Schema.js";
+
+if (process.env.DYNAMODB_ENDPOINT) {
+  dynamoose.aws.ddb.set(
+    new dynamoose.aws.ddb.DynamoDB({
+      region: process.env.AWS_REGION ?? "eu-west-2",
+      endpoint: process.env.DYNAMODB_ENDPOINT,
+    }),
+  );
 }
 
-// Profile Schema
-export const ProfileSchema = new dynamoose.Schema(
+export const PROFILE_ID = "profile";
+
+const objectList = (schema: SchemaDefinition) => ({
+  type: Array,
+  schema: [{ type: Object, schema }],
+});
+
+const ProfileSchema = new dynamoose.Schema(
   {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    fullName: {
-      type: String,
-      required: true,
-    },
+    id: { type: String, hashKey: true },
+    fullName: { type: String, required: true },
     punchLine: String,
     avatarKey: String,
     linkedIn: String,
@@ -28,338 +31,96 @@ export const ProfileSchema = new dynamoose.Schema(
     medium: String,
     resume: String,
     aboutMe: String,
-    skills: {
-      type: Array,
-      schema: [String],
-    },
-    seoTitle: {
-      type: String,
-      required: true,
-    },
-    seoDescription: {
-      type: String,
-      required: true,
-    },
-    showRoles: {
-      type: Boolean,
-      default: true,
-    },
-    showBadges: {
-      type: Boolean,
-      default: true,
-    },
-    showAboutMe: {
-      type: Boolean,
-      default: true,
-    },
-    showExperiences: {
-      type: Boolean,
-      default: true,
-    },
-    showEducation: {
-      type: Boolean,
-      default: true,
-    },
-    showProjects: {
-      type: Boolean,
-      default: true,
-    },
-    showSkills: {
-      type: Boolean,
-      default: true,
-    },
-    showPosts: {
-      type: Boolean,
-      default: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-  },
-  {
-    timestamps: false,
-  },
-);
-
-// Role Schema
-export const RoleSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    profileId: {
-      type: String,
-      rangeKey: true,
-      required: true,
-      index: {
-        name: "profileIdIndex",
-        type: "global",
+    seoTitle: { type: String, required: true },
+    seoDescription: { type: String, required: true },
+    skills: { type: Array, schema: [String] },
+    roles: { type: Array, schema: [String] },
+    badges: objectList({ key: { type: String, required: true }, label: { type: String, required: true } }),
+    experiences: objectList({
+      organization: { type: String, required: true },
+      title: { type: String, required: true },
+      year: { type: Number, required: true },
+    }),
+    education: objectList({
+      institute: { type: String, required: true },
+      qualification: { type: String, required: true },
+      year: { type: Number, required: true },
+    }),
+    projects: objectList({
+      name: { type: String, required: true },
+      description: String,
+      url: String,
+    }),
+    mediumPosts: objectList({
+      title: { type: String, required: true },
+      link: { type: String, required: true },
+      description: String,
+      imageUrl: String,
+      publishedAt: String,
+    }),
+    visibility: {
+      type: Object,
+      schema: {
+        roles: Boolean,
+        badges: Boolean,
+        aboutMe: Boolean,
+        experiences: Boolean,
+        education: Boolean,
+        projects: Boolean,
+        skills: Boolean,
+        posts: Boolean,
       },
     },
-    value: {
-      type: String,
-      required: true,
-    },
-    order: {
-      type: Number,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
   },
-  {
-    timestamps: false,
-  },
+  { timestamps: { updatedAt: "updatedAt" } },
 );
 
-// Badge Schema
-export const BadgeSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    profileId: {
-      type: String,
-      rangeKey: true,
-      required: true,
-      index: {
-        name: "profileIdIndex",
-        type: "global",
-      },
-    },
-    value: String,
-    label: {
-      type: String,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-  },
-  {
-    timestamps: false,
-  },
-);
+export interface ProfileDocument extends Item {
+  id: string;
+  fullName: string;
+  punchLine?: string;
+  avatarKey?: string;
+  linkedIn?: string;
+  github?: string;
+  stackOverflow?: string;
+  medium?: string;
+  resume?: string;
+  aboutMe?: string;
+  seoTitle: string;
+  seoDescription: string;
+  skills?: string[];
+  roles?: string[];
+  badges?: { key: string; label: string }[];
+  experiences?: { organization: string; title: string; year: number }[];
+  education?: { institute: string; qualification: string; year: number }[];
+  projects?: { name: string; description?: string; url?: string }[];
+  mediumPosts?: {
+    title: string;
+    link: string;
+    description?: string;
+    imageUrl?: string;
+    publishedAt?: string;
+  }[];
+  visibility?: Partial<Record<VisibilityKey, boolean>>;
+  updatedAt?: Date;
+}
 
-// Experience Schema
-export const ExperienceSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    profileId: {
-      type: String,
-      rangeKey: true,
-      required: true,
-      index: {
-        name: "profileIdIndex",
-        type: "global",
-      },
-    },
-    organization: {
-      type: String,
-      required: true,
-    },
-    title: {
-      type: String,
-      required: true,
-    },
-    year: {
-      type: Number,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-  },
-  {
-    timestamps: false,
-  },
-);
+export const VISIBILITY_KEYS = [
+  "roles",
+  "badges",
+  "aboutMe",
+  "experiences",
+  "education",
+  "projects",
+  "skills",
+  "posts",
+] as const;
 
-// Education Schema
-export const EducationSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    profileId: {
-      type: String,
-      rangeKey: true,
-      required: true,
-      index: {
-        name: "profileIdIndex",
-        type: "global",
-      },
-    },
-    institute: {
-      type: String,
-      required: true,
-    },
-    qualification: {
-      type: String,
-      required: true,
-    },
-    year: {
-      type: Number,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-  },
-  {
-    timestamps: false,
-  },
-);
+export type VisibilityKey = (typeof VISIBILITY_KEYS)[number];
 
-// Project Schema
-export const ProjectSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    profileId: {
-      type: String,
-      rangeKey: true,
-      required: true,
-      index: {
-        name: "profileIdIndex",
-        type: "global",
-      },
-    },
-    name: {
-      type: String,
-      required: true,
-    },
-    description: String,
-    url: String,
-    order: {
-      type: Number,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-  },
-  {
-    timestamps: false,
-  },
-);
-
-// MediumPost Schema
-export const MediumPostSchema = new dynamoose.Schema(
-  {
-    id: {
-      type: String,
-      hashKey: true,
-    },
-    profileId: {
-      type: String,
-      rangeKey: true,
-      required: true,
-      index: {
-        name: "profileIdIndex",
-        type: "global",
-      },
-    },
-    title: {
-      type: String,
-      required: true,
-    },
-    link: {
-      type: String,
-      required: true,
-    },
-    description: String,
-    imageUrl: String,
-    publishedAt: String,
-    order: {
-      type: Number,
-      required: true,
-    },
-    createdAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-    updatedAt: {
-      type: Date,
-      default: () => new Date(),
-    },
-  },
-  {
-    timestamps: false,
-  },
-);
-
-// Create models
-export const Profile = dynamoose.model(
-  process.env.DYNAMODB_PROFILES || "portfolio-profiles",
+// The table is owned by Terraform, so never let Dynamoose create or alter it.
+export const Profile = dynamoose.model<ProfileDocument>(
+  process.env.PROFILE_TABLE ?? "portfolio-profile",
   ProfileSchema,
-);
-
-export const Role = dynamoose.model(
-  process.env.DYNAMODB_ROLES || "portfolio-roles",
-  RoleSchema,
-);
-
-export const Badge = dynamoose.model(
-  process.env.DYNAMODB_BADGES || "portfolio-badges",
-  BadgeSchema,
-);
-
-export const Experience = dynamoose.model(
-  process.env.DYNAMODB_EXPERIENCES || "portfolio-experiences",
-  ExperienceSchema,
-);
-
-export const Education = dynamoose.model(
-  process.env.DYNAMODB_EDUCATION || "portfolio-education",
-  EducationSchema,
-);
-
-export const Project = dynamoose.model(
-  process.env.DYNAMODB_PROJECTS || "portfolio-projects",
-  ProjectSchema,
-);
-
-export const MediumPost = dynamoose.model(
-  process.env.DYNAMODB_MEDIUM_POSTS || "portfolio-medium-posts",
-  MediumPostSchema,
+  { create: false, update: false, waitForActive: false },
 );

@@ -3,30 +3,27 @@
   "version": "1.0.0",
   "type": "module",
   "description": "GraphQL backend for portfolio application running on AWS Lambda",
-  "main": "dist/index.js",
   "scripts": {
-    "build": "tsc --project tsconfig.json && npm run build:layer",
-    "build:layer": "mkdir -p layer/nodejs && cp -r node_modules layer/nodejs/",
-    "dev": "tsx watch src/index.ts",
-    "type-check": "tsc --noEmit"
+    "build": "tsc -p tsconfig.json && esbuild build/index.js --bundle --platform=node --target=node24 --format=esm --sourcemap --outfile=dist/index.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@apollo/server": "^4.13.0",
-    "@aws-sdk/client-dynamodb": "^3.550.0",
-    "@aws-sdk/client-s3": "^3.550.0",
-    "@aws-sdk/s3-request-presigner": "^3.550.0",
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/s3-request-presigner": "^3.1194.0",
+    "aws-jwt-verify": "^5.2.1",
+    "class-validator": "^0.14.4",
     "dynamoose": "^4.2.0",
-    "graphql": "^16.8.1",
-    "graphql-scalars": "^1.22.4",
-    "jsonwebtoken": "^9.0.3",
-    "reflect-metadata": "^0.1.13",
-    "type-graphql": "^1.1.1"
+    "graphql": "^16.15.0",
+    "graphql-scalars": "^1.26.0",
+    "reflect-metadata": "^0.2.2",
+    "type-graphql": "2.0.0-rc.3"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.136",
-    "@types/jsonwebtoken": "^9.0.6",
+    "@types/aws-lambda": "^8.10.165",
     "@types/node": "^26.0.0",
+    "esbuild": "^0.28.2",
     "tsx": "^4.7.0",
-    "typescript": "^5.3.3"
+    "typescript": "^6.0.3"
   }
 }
