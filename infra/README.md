@@ -24,15 +24,10 @@ Terraform Cloud workspace `portfolio`:
 | `oidc_issuer_url` | Issuer URL of the external OIDC provider |
 | `oidc_client_id`, `oidc_client_secret` | Sensitive |
 | `oidc_provider_name` | Optional, defaults to `Auth` |
+| `g_tag` | Optional Google Analytics tag |
 | `custom_domain_enabled` | `true` once the certificate is issued (see below) |
 
-GitHub repository (used by the Next.js build and to reach Terraform Cloud):
-
-| Kind | Name | Value |
-| --- | --- | --- |
-| variable | `DOMAIN` | Same apex domain as above |
-| variable | `G_TAG` | Google Analytics tag |
-| secret | `TF_API_TOKEN` | Terraform Cloud API token |
+GitHub repository: secret `TF_API_TOKEN` (Terraform Cloud API token). Everything else lives in Terraform Cloud.
 
 ## First deployment
 

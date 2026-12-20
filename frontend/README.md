@@ -26,12 +26,14 @@ Runtime (set on the Lambda by Terraform; put them in `.env.local` for `pnpm dev`
 
 | Name | Description |
 | --- | --- |
-| `PUBLIC_URL` | Public site origin, e.g. `https://www.example.com` (also needed at build time) |
+| `PUBLIC_URL` | Public site origin, e.g. `https://www.example.com` |
 | `GRAPHQL_URL` | Backend Function URL |
 | `COGNITO_DOMAIN` | Cognito hosted domain, e.g. `https://<prefix>.auth.eu-west-2.amazoncognito.com` |
 | `COGNITO_CLIENT_ID`, `COGNITO_USER_POOL_ID` | Cognito app client and user pool |
 | `OIDC_PROVIDER_NAME` | Name of the Cognito OIDC identity provider |
 
-Build time: `NEXT_PUBLIC_G_TAG` (Google Analytics) and `PUBLIC_URL`.
+| `G_TAG` | Optional Google Analytics tag |
+
+Nothing is read at build time, so the same build works for any domain.
 
 To sign in locally, add `http://localhost:3000` to the Terraform `extra_site_origins` variable.

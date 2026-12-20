@@ -70,10 +70,6 @@ jobs:
           require-lockfile: true
 
       - run: pnpm build
-        env:
-          # Inlined at build time (robots.txt, sitemap.xml, analytics tag).
-          PUBLIC_URL: https://www.${{ vars.DOMAIN }}
-          NEXT_PUBLIC_G_TAG: ${{ vars.G_TAG }}
 
       - name: Upload builds
         uses: actions/upload-artifact@v7

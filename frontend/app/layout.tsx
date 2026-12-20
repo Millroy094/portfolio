@@ -83,7 +83,7 @@ export default async function RootLayout({
             Skip to main content
           </a>
           {children}
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_G_TAG} />
+          {process.env.G_TAG && <GoogleAnalytics gaId={process.env.G_TAG} />}
         </body>
       </WebsiteDataProvider>
     </html>

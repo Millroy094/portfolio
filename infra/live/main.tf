@@ -54,6 +54,7 @@ module "frontend" {
     COGNITO_CLIENT_ID    = module.auth.client_id
     COGNITO_USER_POOL_ID = module.auth.user_pool_id
     OIDC_PROVIDER_NAME   = module.auth.identity_provider_name
+    G_TAG                = var.g_tag
   }
 }
 

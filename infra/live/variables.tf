@@ -13,6 +13,12 @@ variable "domain" {
   description = "Apex domain (e.g. example.com); the site is served at https://www.<domain>"
 }
 
+variable "g_tag" {
+  type        = string
+  description = "Google Analytics tag ID"
+  default     = ""
+}
+
 variable "custom_domain_enabled" {
   type        = bool
   description = "Attach www.<domain> to CloudFront. Set to true once the ACM validation CNAME is in place and the certificate is ISSUED."
