@@ -3,4 +3,4 @@ packages:
   - 'backend'
   - 'infra'
 
-shared-workspace-lockfile: true
+sharedWorkspaceLockfile: true
