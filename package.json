@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "pnpm --filter=frontend dev",
-    "dev:local": "./dev-setup.sh && pnpm build && cd infra/local && terraform apply",
+    "dev:local": "./scripts/dev-setup.sh && pnpm build && cd infra/local && terraform apply",
     "build": "pnpm --filter=frontend build && pnpm --filter=backend build",
     "build:frontend": "pnpm --filter=frontend build",
     "build:backend": "pnpm --filter=backend build",
