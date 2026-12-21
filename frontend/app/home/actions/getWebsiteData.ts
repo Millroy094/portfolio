@@ -5,8 +5,6 @@ import { connection } from "next/server";
 import { graphqlRequest } from "@/lib/graphql";
 import { PROFILE_FIELDS, type ProfileResponse } from "@/lib/profileQuery";
 
-const REVALIDATE_SECONDS = 1800;
-
 export type ExperienceData = {
   year: number | null;
   title: string;
@@ -109,8 +107,6 @@ export default async function getWebsiteData(): Promise<WebsiteData> {
   try {
     const { profile: p } = await graphqlRequest<{ profile: ProfileResponse | null }>(
       `query WebsiteData { profile { ${PROFILE_FIELDS} } }`,
-      {},
-      { revalidate: REVALIDATE_SECONDS },
     );
 
     if (!p) return emptyWebsiteData;

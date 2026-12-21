@@ -10,8 +10,6 @@ interface GraphQLResponse<T> {
 
 interface RequestOptions {
   authenticated?: boolean;
-  /** Seconds to reuse a cached public response; authenticated requests are never cached. */
-  revalidate?: number;
 }
 
 function endpoint(): string {
@@ -23,7 +21,7 @@ function endpoint(): string {
 export async function graphqlRequest<T>(
   query: string,
   variables: Record<string, unknown> = {},
-  { authenticated = false, revalidate }: RequestOptions = {},
+  { authenticated = false }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
 
@@ -37,9 +35,9 @@ export async function graphqlRequest<T>(
     method: "POST",
     headers,
     body: JSON.stringify({ query, variables }),
-    ...(authenticated || revalidate === undefined
-      ? { cache: "no-store" as const }
-      : { next: { revalidate } }),
+    // Always read fresh data: background revalidation of Next's fetch cache doesn't
+    // complete on Lambda, which left the public site serving stale profiles.
+    cache: "no-store",
   });
 
   if (!response.ok) {

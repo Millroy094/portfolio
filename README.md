@@ -23,7 +23,7 @@ www.<domain> ─▶ CloudFront
 Admin sign-in: Cognito hosted UI federated with an external OIDC provider (code flow + PKCE).
 ```
 
-- Public pages read the profile without authentication; the GraphQL response is cached for 30 minutes.
+- Public pages read the profile without authentication on every request, so saved changes show immediately.
 - Admin writes require a Cognito access token, verified by both the Next.js proxy and the GraphQL Lambda.
 - Avatars and badges are uploaded from the browser to S3 with presigned URLs.
 
