@@ -6,3 +6,9 @@
 /backend/node_modules/
 /frontend/.next/
 /backend/build/
+# Lambda bundles are deployed from the pre-built zips in frontend/.open-next.
+/frontend/.open-next/server-functions/
+/frontend/.open-next/image-optimization-function/
+/frontend/.open-next/revalidation-function/
+/frontend/.open-next/warmer-function/
+/frontend/.open-next/dynamodb-provider/

@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:lambda": "open-next build",
+    "build:lambda": "open-next build && pnpm run package:lambda",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "package:lambda": "cd .open-next && rm -f server-function.zip image-function.zip && (cd server-functions/default && zip -qryX ../../server-function.zip .) && (cd image-optimization-function && zip -qryX ../image-function.zip .)"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",

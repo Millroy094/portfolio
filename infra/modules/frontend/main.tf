@@ -1,5 +1,8 @@
 locals {
   assets_dir = "${var.open_next_dir}/assets"
+  # Zipped by `pnpm build:lambda` with symlinks preserved (pnpm layout); see frontend/package.json.
+  server_zip = "${var.open_next_dir}/server-function.zip"
+  image_zip  = "${var.open_next_dir}/image-function.zip"
   cache_dir  = "${var.open_next_dir}/cache"
 
   content_types = {
@@ -72,12 +75,6 @@ data "aws_iam_policy_document" "assume_lambda" {
 
 # --- Server function -------------------------------------------------------
 
-data "archive_file" "server" {
-  type        = "zip"
-  source_dir  = "${var.open_next_dir}/server-functions/default"
-  output_path = "${path.root}/.build/frontend-server.zip"
-}
-
 resource "aws_iam_role" "server" {
   name               = "${var.name_prefix}-web-server"
   assume_role_policy = data.aws_iam_policy_document.assume_lambda.json
@@ -109,8 +106,8 @@ resource "aws_cloudwatch_log_group" "server" {
 resource "aws_lambda_function" "server" {
   function_name    = "${var.name_prefix}-web-server"
   role             = aws_iam_role.server.arn
-  filename         = data.archive_file.server.output_path
-  source_code_hash = data.archive_file.server.output_base64sha256
+  filename         = local.server_zip
+  source_code_hash = filebase64sha256(local.server_zip)
   handler          = "index.handler"
   runtime          = "nodejs24.x"
   architectures    = ["arm64"]
@@ -134,12 +131,6 @@ resource "aws_lambda_function_url" "server" {
 }
 
 # --- Image optimization function -------------------------------------------
-
-data "archive_file" "image" {
-  type        = "zip"
-  source_dir  = "${var.open_next_dir}/image-optimization-function"
-  output_path = "${path.root}/.build/frontend-image.zip"
-}
 
 resource "aws_iam_role" "image" {
   name               = "${var.name_prefix}-web-image"
@@ -172,8 +163,8 @@ resource "aws_cloudwatch_log_group" "image" {
 resource "aws_lambda_function" "image" {
   function_name    = "${var.name_prefix}-web-image"
   role             = aws_iam_role.image.arn
-  filename         = data.archive_file.image.output_path
-  source_code_hash = data.archive_file.image.output_base64sha256
+  filename         = local.image_zip
+  source_code_hash = filebase64sha256(local.image_zip)
   handler          = "index.handler"
   runtime          = "nodejs24.x"
   architectures    = ["arm64"]
