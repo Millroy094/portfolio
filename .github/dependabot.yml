@@ -3,16 +3,28 @@
 version: 2
 updates:
   - package-ecosystem: "terraform"
-    directory: "/infra"
+    directories:
+      - "/infra/live"
+      - "/infra/local"
+      - "/infra/modules/*"
     schedule:
       interval: "monthly"
+    groups:
+      terraform:
+        patterns: ["*"]
 
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "monthly"
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
+    groups:
+      github-actions:
+        update-types: ["minor", "patch"]
