@@ -1,11 +1,16 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import * as React from "react";
 import { Control, Controller, FieldErrors } from "react-hook-form";
 
 import { ProfileSchemaType } from "@/app/admin/AdminForm/schema";
-import RichTextEditor from "@/components/controls/RichTextEditor";
 import { FormSection } from "@/components/FormSection";
+
+// Quill touches `document` when imported, so it can only load in the browser.
+const RichTextEditor = dynamic(() => import("@/components/controls/RichTextEditor"), {
+  ssr: false,
+});
 
 export interface AboutMeSectionProps {
   control: Control<ProfileSchemaType>;
