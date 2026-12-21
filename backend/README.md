@@ -12,11 +12,20 @@ pnpm type-check
 
 ## Structure
 
-- `src/index.ts` - Lambda handler (executes the schema with `graphql()`)
-- `src/auth.ts` - Cognito access-token verification and `@Authorized` checker
-- `src/database/models.ts` - Single-document profile model
-- `src/graphql/` - Types and resolvers
-- `src/services/s3.ts` - Presigned upload/download URLs for avatars and badges
+```
+src/
+├── index.ts                 Lambda handler: parse request, run schema, respond
+├── config.ts                Environment variables
+├── http/lambda.ts           Event parsing and JSON responses
+├── auth/                    Cognito token verification, context, @Authorized checker
+├── models/                  Dynamoose schema and model (single profile document)
+├── repositories/            DynamoDB reads/writes
+├── services/                Business logic (profile mapping/validation, S3 asset storage)
+└── graphql/
+    ├── schema.ts            buildSchemaSync with all resolvers
+    ├── enums/  types/  inputs/   One file per GraphQL type
+    └── resolvers/           Profile and asset operations
+```
 
 ## API
 

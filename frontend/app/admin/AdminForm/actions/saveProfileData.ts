@@ -1,6 +1,6 @@
 "use server";
 
-import { graphqlRequest } from "@/lib/graphql";
+import { saveProfile, type ProfileInput } from "@/lib/graphql/profile";
 
 import type { ProfileSchemaType } from "../schema";
 
@@ -17,7 +17,7 @@ export async function saveProfileData(
     throw new Error("avatarKey is required to save a profile");
   }
 
-  const input = {
+  const input: ProfileInput = {
     fullName: formData.fullName,
     punchLine: emptyToUndefined(formData.punchLine),
     avatarKey: assets.avatarKey,
@@ -66,11 +66,7 @@ export async function saveProfileData(
     },
   };
 
-  await graphqlRequest(
-    `mutation SaveProfile($input: ProfileInput!) { saveProfile(input: $input) { fullName } }`,
-    { input },
-    { authenticated: true },
-  );
+  await saveProfile(input);
 
   return { ok: true, profileId: "profile" };
 }

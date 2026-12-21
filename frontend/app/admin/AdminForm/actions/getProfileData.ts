@@ -1,7 +1,6 @@
 "use server";
 
-import { graphqlRequest } from "@/lib/graphql";
-import { PROFILE_FIELDS, type ProfileResponse } from "@/lib/profileQuery";
+import { fetchProfile } from "@/lib/graphql/profile";
 
 import type { ProfileSchemaType } from "../schema";
 
@@ -9,11 +8,7 @@ export async function getProfileData(): Promise<{
   profileId: string | null;
   data: ProfileSchemaType | null;
 }> {
-  const { profile: p } = await graphqlRequest<{ profile: ProfileResponse | null }>(
-    `query AdminProfile { profile { ${PROFILE_FIELDS} } }`,
-    {},
-    { authenticated: true },
-  );
+  const p = await fetchProfile({ authenticated: true });
 
   if (!p) return { profileId: null, data: null };
 

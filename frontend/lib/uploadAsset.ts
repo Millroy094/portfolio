@@ -1,4 +1,5 @@
-import { createUploadUrl, type AssetKind } from "@/app/admin/AdminForm/actions/assets";
+import { createUploadUrl } from "@/app/admin/AdminForm/actions/assets";
+import type { AssetKind } from "@/lib/graphql/assets";
 
 export async function uploadAsset(kind: AssetKind, value: unknown): Promise<string | undefined> {
   if (typeof File !== "undefined" && value instanceof File) {

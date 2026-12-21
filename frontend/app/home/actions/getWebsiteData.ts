@@ -2,8 +2,7 @@
 
 import { connection } from "next/server";
 
-import { graphqlRequest } from "@/lib/graphql";
-import { PROFILE_FIELDS, type ProfileResponse } from "@/lib/profileQuery";
+import { fetchProfile } from "@/lib/graphql/profile";
 
 export type ExperienceData = {
   year: number | null;
@@ -104,9 +103,7 @@ export default async function getWebsiteData(): Promise<WebsiteData> {
   await connection();
 
   try {
-    const { profile: p } = await graphqlRequest<{ profile: ProfileResponse | null }>(
-      `query WebsiteData { profile { ${PROFILE_FIELDS} } }`,
-    );
+    const p = await fetchProfile();
 
     if (!p) return emptyWebsiteData;
 

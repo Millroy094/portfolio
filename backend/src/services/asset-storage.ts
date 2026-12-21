@@ -1,6 +1,8 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
+import { config } from "../config.js";
+
 // Default checksums would sign a CRC32 of the empty body into presigned PUT URLs, so S3 rejects the real upload.
 const s3 = new S3Client({
   requestChecksumCalculation: "WHEN_REQUIRED",
@@ -11,9 +13,8 @@ const ASSET_PREFIXES = ["avatars/", "badges/"] as const;
 const URL_TTL_SECONDS = 3600;
 
 function bucket(): string {
-  const name = process.env.ASSETS_BUCKET;
-  if (!name) throw new Error("ASSETS_BUCKET is not configured");
-  return name;
+  if (!config.assetsBucket) throw new Error("ASSETS_BUCKET is not configured");
+  return config.assetsBucket;
 }
 
 export function isAssetKey(key: string): boolean {
@@ -39,4 +40,14 @@ export async function getUploadUrl(key: string, contentType: string): Promise<st
     new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: contentType }),
     { expiresIn: 300 },
   );
+}
+
+export async function signedAssetUrl(key: string | undefined): Promise<string | undefined> {
+  if (!key || !isAssetKey(key)) return undefined;
+  try {
+    return await getDownloadUrl(key);
+  } catch (error) {
+    console.error(`Failed to sign URL for ${key}:`, error);
+    return undefined;
+  }
 }

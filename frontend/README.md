@@ -17,7 +17,7 @@ pnpm type-check
 - `app/` - Routes, including `auth/{login,callback,logout}` route handlers and the `admin` editor
 - `proxy.ts` - Protects `/admin`: verifies the access token and refreshes it when expired
 - `lib/auth/` - Cognito OAuth (PKCE) helpers and session cookies
-- `lib/graphql.ts` - Server-side GraphQL client
+- `lib/graphql/` - Server-side GraphQL client and typed profile/asset operations
 - `open-next.config.ts` - S3 incremental cache, in-process revalidation, no tag cache
 
 ## Environment variables

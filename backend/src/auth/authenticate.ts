@@ -1,15 +1,8 @@
 import { CognitoJwtVerifier } from "aws-jwt-verify";
 
-import type { AuthChecker } from "type-graphql";
+import { config } from "../config.js";
 
-export interface AuthUser {
-  sub: string;
-  username?: string;
-}
-
-export interface Context {
-  user?: AuthUser;
-}
+import type { AuthUser } from "./context.js";
 
 type Verifier = ReturnType<typeof createVerifier>;
 
@@ -21,11 +14,8 @@ let verifier: Verifier | null | undefined;
 
 function getVerifier(): Verifier | null {
   if (verifier === undefined) {
-    const { COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID } = process.env;
-    verifier =
-      COGNITO_USER_POOL_ID && COGNITO_CLIENT_ID
-        ? createVerifier(COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID)
-        : null;
+    const { userPoolId, clientId } = config.cognito;
+    verifier = userPoolId && clientId ? createVerifier(userPoolId, clientId) : null;
     if (!verifier) {
       console.warn("Cognito is not configured; all write operations will be rejected");
     }
@@ -33,7 +23,9 @@ function getVerifier(): Verifier | null {
   return verifier;
 }
 
-export async function authenticate(authorization: string | undefined): Promise<AuthUser | undefined> {
+export async function authenticate(
+  authorization: string | undefined,
+): Promise<AuthUser | undefined> {
   const match = authorization?.match(/^Bearer\s+(.+)$/i);
   const activeVerifier = getVerifier();
   if (!match || !activeVerifier) return undefined;
@@ -46,5 +38,3 @@ export async function authenticate(authorization: string | undefined): Promise<A
     return undefined;
   }
 }
-
-export const authChecker: AuthChecker<Context> = ({ context }) => Boolean(context.user);
