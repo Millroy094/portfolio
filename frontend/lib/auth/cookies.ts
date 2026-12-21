@@ -5,7 +5,6 @@ export const ACCESS_COOKIE = "pf_at";
 export const ID_COOKIE = "pf_id";
 export const REFRESH_COOKIE = "pf_rt";
 export const OAUTH_COOKIE = "pf_oauth";
-// Readable by client JS only as a UI hint (e.g. show the edit link); never trusted for access.
 export const SIGNED_IN_COOKIE = "pf_signed_in";
 
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;

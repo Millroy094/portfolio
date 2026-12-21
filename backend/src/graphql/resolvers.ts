@@ -79,7 +79,7 @@ export class ProfileResolver {
     assertAssetKey(input.avatarKey);
     input.badges.forEach((badge) => assertAssetKey(badge.key));
 
-    // Plain object copy: type-graphql inputs are class instances, which Dynamoose rejects.
+    // Dynamoose rejects class instances, which is what type-graphql inputs are.
     const data = JSON.parse(JSON.stringify(input)) as Omit<ProfileDocument, "id">;
     const doc = await Profile.create({ ...data, id: PROFILE_ID }, { overwrite: true });
     return toProfile(doc);

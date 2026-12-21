@@ -49,8 +49,6 @@ export async function proxy(request: NextRequest) {
 
   if (!session.refreshed) return NextResponse.next();
 
-  // Forward the fresh tokens to this request's server components and actions,
-  // and persist them in the browser for later requests.
   request.cookies.set(ACCESS_COOKIE, session.refreshed.accessToken);
   request.cookies.set(ID_COOKIE, session.refreshed.idToken);
   const response = NextResponse.next({ request: { headers: request.headers } });

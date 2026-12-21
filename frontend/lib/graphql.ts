@@ -35,8 +35,7 @@ export async function graphqlRequest<T>(
     method: "POST",
     headers,
     body: JSON.stringify({ query, variables }),
-    // Always read fresh data: background revalidation of Next's fetch cache doesn't
-    // complete on Lambda, which left the public site serving stale profiles.
+    // Next's fetch cache never revalidates on Lambda, so always read fresh data.
     cache: "no-store",
   });
 
@@ -48,8 +47,6 @@ export async function graphqlRequest<T>(
 
   if (body.errors?.length) {
     const message = body.errors.map((error) => error.message).join("; ");
-    // Next.js redacts server action error messages in production, so an expired
-    // session is surfaced as a navigation instead of an error the client can't read.
     if (authenticated && message.includes("Access denied")) redirect("/login");
     throw new Error(message);
   }

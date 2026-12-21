@@ -20,8 +20,6 @@ export function getAuthConfig(): AuthConfig {
   };
 }
 
-// Behind CloudFront the Lambda sees its own Function URL host, so prefer the
-// configured public URL when building OAuth redirect URIs.
 export function getSiteUrl(requestUrl: string): string {
   return (process.env.PUBLIC_URL ?? new URL(requestUrl).origin).replace(/\/$/, "");
 }

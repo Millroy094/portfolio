@@ -72,7 +72,6 @@ resource "aws_lambda_function" "this" {
   depends_on = [aws_iam_role_policy_attachment.logs, aws_cloudwatch_log_group.this]
 }
 
-# Public endpoint: reads are public by design and writes require a Cognito access token.
 resource "aws_lambda_function_url" "this" {
   function_name      = aws_lambda_function.this.function_name
   authorization_type = "NONE"

@@ -5,7 +5,6 @@ import { clearSessionCookies } from "@/lib/auth/cookies";
 
 import type { NextRequest } from "next/server";
 
-// POST-only so a cross-site link or image can't sign the admin out.
 export async function POST(request: NextRequest) {
   const { domain, clientId } = getAuthConfig();
   const logoutUrl = new URL(`${domain}/logout`);

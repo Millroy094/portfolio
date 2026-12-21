@@ -25,9 +25,7 @@ export async function GET(request: NextRequest) {
   let pending: { state?: string; verifier?: string } = {};
   try {
     pending = JSON.parse(request.cookies.get(OAUTH_COOKIE)?.value ?? "{}");
-  } catch {
-    // Treated as a missing login attempt below.
-  }
+  } catch {}
 
   const code = params.get("code");
   if (!code || !pending.verifier || params.get("state") !== pending.state) {

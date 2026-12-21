@@ -118,7 +118,6 @@ export const VISIBILITY_KEYS = [
 
 export type VisibilityKey = (typeof VISIBILITY_KEYS)[number];
 
-// The table is owned by Terraform, so never let Dynamoose create or alter it.
 export const Profile = dynamoose.model<ProfileDocument>(
   process.env.PROFILE_TABLE ?? "portfolio-profile",
   ProfileSchema,

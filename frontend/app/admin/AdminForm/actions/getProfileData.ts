@@ -18,8 +18,6 @@ export async function getProfileData(): Promise<{
   if (!p) return { profileId: null, data: null };
 
   return {
-    // The backend stores a single profile document; keep a stable non-null id
-    // so the form knows a profile already exists.
     profileId: "profile",
     data: {
       avatar: p.avatarKey ?? "",

@@ -8,7 +8,6 @@ variable "environment" {
   default = "dev"
 }
 
-# Cognito isn't emulated locally; point these at a real user pool to allow admin writes.
 variable "cognito_user_pool_id" {
   type    = string
   default = ""

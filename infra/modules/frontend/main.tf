@@ -1,6 +1,6 @@
 locals {
   assets_dir = "${var.open_next_dir}/assets"
-  # Zipped by `pnpm build:lambda` with symlinks preserved (pnpm layout); see frontend/package.json.
+  # Prebuilt by `pnpm build:lambda` with `zip -y`: re-zipping copied folders breaks pnpm symlinks.
   server_zip = "${var.open_next_dir}/server-function.zip"
   image_zip  = "${var.open_next_dir}/image-function.zip"
   cache_dir  = "${var.open_next_dir}/cache"
@@ -45,12 +45,11 @@ resource "aws_s3_bucket_public_access_block" "site" {
 resource "aws_s3_object" "assets" {
   for_each = local.asset_files
 
-  bucket       = aws_s3_bucket.site.id
-  key          = "_assets/${each.value}"
-  source       = "${local.assets_dir}/${each.value}"
-  etag         = filemd5("${local.assets_dir}/${each.value}")
-  content_type = lookup(local.content_types, reverse(split(".", each.value))[0], "application/octet-stream")
-  # Hashed build output can be cached forever; everything else must revalidate.
+  bucket        = aws_s3_bucket.site.id
+  key           = "_assets/${each.value}"
+  source        = "${local.assets_dir}/${each.value}"
+  etag          = filemd5("${local.assets_dir}/${each.value}")
+  content_type  = lookup(local.content_types, reverse(split(".", each.value))[0], "application/octet-stream")
   cache_control = startswith(each.value, "_next/static/") ? "public,max-age=31536000,immutable" : "public,max-age=0,s-maxage=31536000,must-revalidate"
 }
 
@@ -72,8 +71,6 @@ data "aws_iam_policy_document" "assume_lambda" {
     }
   }
 }
-
-# --- Server function -------------------------------------------------------
 
 resource "aws_iam_role" "server" {
   name               = "${var.name_prefix}-web-server"
@@ -129,8 +126,6 @@ resource "aws_lambda_function_url" "server" {
   function_name      = aws_lambda_function.server.function_name
   authorization_type = "NONE"
 }
-
-# --- Image optimization function -------------------------------------------
 
 resource "aws_iam_role" "image" {
   name               = "${var.name_prefix}-web-image"

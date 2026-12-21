@@ -101,7 +101,6 @@ const emptyWebsiteData: WebsiteData = {
 };
 
 export default async function getWebsiteData(): Promise<WebsiteData> {
-  // Render at request time: there is no backend to read from during `next build`.
   await connection();
 
   try {

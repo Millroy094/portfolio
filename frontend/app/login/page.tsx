@@ -34,7 +34,6 @@ export default async function LoginPage({
               {error}
             </p>
           )}
-          {/* Plain navigation: the route handler starts the OAuth redirect. */}
           <a
             href="/auth/login"
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-100 px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-neutral-200"

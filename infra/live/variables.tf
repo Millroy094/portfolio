@@ -8,7 +8,6 @@ variable "environment" {
   default = "prod"
 }
 
-# Tagging inputs, typically supplied by a shared Terraform Cloud variable set.
 variable "project_name" {
   type        = string
   description = "Project name, used for resource tagging"

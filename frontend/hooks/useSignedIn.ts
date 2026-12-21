@@ -10,10 +10,6 @@ function readSignedIn(): boolean {
 
 const noopSubscribe = () => () => {};
 
-/**
- * UI hint only (e.g. showing an edit link): whether this browser has an admin
- * session. Access to /admin is enforced server-side by `proxy.ts`.
- */
 export function useSignedIn(): boolean {
   return useSyncExternalStore(noopSubscribe, readSignedIn, () => false);
 }

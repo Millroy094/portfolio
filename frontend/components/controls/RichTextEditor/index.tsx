@@ -19,8 +19,7 @@ const RichTextEditor: FC<RichTextEditorProps> = (props) => {
       className={`admin-richtext ${props.disabled ? "is-disabled" : ""}`}
       theme="snow"
       value={props.value}
-      // Quill reports its own HTML normalisation as an "api" change when it loads a value;
-      // forwarding that would mark the form dirty without any user edit.
+      // Quill emits "api" changes when normalising a loaded value; only user edits should dirty the form.
       onChange={(value, _delta, source) => {
         if (source === "user") props.onChange(value);
       }}

@@ -2,7 +2,6 @@ resource "aws_cognito_user_pool" "this" {
   name                = "${var.name_prefix}-users"
   deletion_protection = "ACTIVE"
 
-  # Sign-in only happens through the federated OIDC provider.
   admin_create_user_config {
     allow_admin_create_user_only = true
   }
@@ -35,7 +34,6 @@ resource "aws_cognito_user_pool_domain" "this" {
   managed_login_version = 1
 }
 
-# Public client: the Next.js server exchanges codes with PKCE, so no client secret is needed.
 resource "aws_cognito_user_pool_client" "web" {
   name         = "${var.name_prefix}-web"
   user_pool_id = aws_cognito_user_pool.this.id

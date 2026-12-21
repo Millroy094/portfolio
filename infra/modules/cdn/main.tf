@@ -15,7 +15,6 @@ locals {
   s3_origin_id     = "assets"
   function_host    = { for k, url in { server = var.server_function_url, image = var.image_function_url } : k => trimsuffix(trimprefix(url, "https://"), "/") }
 
-  # OpenNext lists which paths are served from S3 (/_next/*, public files, BUILD_ID).
   s3_patterns = [for b in var.open_next_behaviors : b.pattern if b.origin == "s3"]
 }
 
@@ -56,8 +55,7 @@ resource "aws_cloudfront_cache_policy" "images" {
   }
 }
 
-# Function URLs only accept their own Host header, so pass the public host
-# along for OpenNext to rebuild request URLs (redirects, OAuth callbacks).
+# Function URLs reject the public Host header, so pass it on as x-forwarded-host for OpenNext.
 resource "aws_cloudfront_function" "forwarded_host" {
   name    = "${var.name_prefix}-forwarded-host"
   runtime = "cloudfront-js-2.0"
