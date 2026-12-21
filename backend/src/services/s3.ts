@@ -1,7 +1,11 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-const s3 = new S3Client({});
+// Default checksums would sign a CRC32 of the empty body into presigned PUT URLs, so S3 rejects the real upload.
+const s3 = new S3Client({
+  requestChecksumCalculation: "WHEN_REQUIRED",
+  responseChecksumValidation: "WHEN_REQUIRED",
+});
 
 const ASSET_PREFIXES = ["avatars/", "badges/"] as const;
 const URL_TTL_SECONDS = 3600;
