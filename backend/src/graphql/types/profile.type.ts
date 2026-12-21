@@ -1,9 +1,8 @@
-import { Field, ObjectType } from "type-graphql";
+import { Field, Int, ObjectType } from "type-graphql";
 
 import { BadgeType } from "./badge.type.js";
 import { EducationType } from "./education.type.js";
 import { ExperienceType } from "./experience.type.js";
-import { MediumPostType } from "./medium-post.type.js";
 import { ProjectType } from "./project.type.js";
 import { VisibilityType } from "./visibility.type.js";
 
@@ -63,8 +62,8 @@ export class ProfileType {
   @Field(() => [ProjectType])
   projects!: ProjectType[];
 
-  @Field(() => [MediumPostType])
-  mediumPosts!: MediumPostType[];
+  @Field(() => Int)
+  mediumPostCount!: number;
 
   @Field(() => VisibilityType)
   visibility!: VisibilityType;

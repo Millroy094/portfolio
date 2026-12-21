@@ -50,7 +50,7 @@ export default function AdminForm(props: AdminFormProps) {
       experiences: [],
       education: [],
       projects: [],
-      mediumPosts: [],
+      mediumPostCount: 6,
       skills: [],
       visibility: {
         roles: true,
@@ -110,7 +110,6 @@ export default function AdminForm(props: AdminFormProps) {
   const experiences = useFieldArray({ control, name: "experiences" });
   const education = useFieldArray({ control, name: "education" });
   const projects = useFieldArray({ control, name: "projects" });
-  const mediumPosts = useFieldArray({ control, name: "mediumPosts" });
 
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const badgeFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -307,7 +306,7 @@ export default function AdminForm(props: AdminFormProps) {
         experiences: data.experiences ?? [],
         education: data.education ?? [],
         projects: data.projects ?? [],
-        mediumPosts: data.mediumPosts ?? [],
+        mediumPostCount: data.mediumPostCount,
         skills: [...(data.skills ?? [])],
         seoTitle: data.seoTitle,
         seoDescription: data.seoDescription,
@@ -456,16 +455,7 @@ export default function AdminForm(props: AdminFormProps) {
                 disabled={!isEditable}
               />
 
-              <WritingSection
-                control={control}
-                disabled={!isEditable}
-                posts={{
-                  fields: mediumPosts.fields,
-                  append: mediumPosts.append,
-                  remove: mediumPosts.remove,
-                  move: mediumPosts.move,
-                }}
-              />
+              <WritingSection control={control} errors={errors} disabled={!isEditable} />
 
               <SeoSection register={register} errors={errors} disabled={!isEditable} />
             </form>

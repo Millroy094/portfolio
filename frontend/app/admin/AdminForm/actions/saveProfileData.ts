@@ -47,13 +47,7 @@ export async function saveProfileData(
       description: emptyToUndefined(description),
       url: emptyToUndefined(url),
     })),
-    mediumPosts: (formData.mediumPosts ?? []).map((post) => ({
-      title: post.title,
-      link: post.link,
-      description: emptyToUndefined(post.description),
-      imageUrl: emptyToUndefined(post.imageUrl),
-      publishedAt: emptyToUndefined(post.publishedAt),
-    })),
+    mediumPostCount: formData.mediumPostCount,
     visibility: {
       roles: formData.visibility?.roles ?? true,
       badges: formData.visibility?.badges ?? true,

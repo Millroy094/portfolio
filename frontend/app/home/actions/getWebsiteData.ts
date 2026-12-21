@@ -3,6 +3,7 @@
 import { connection } from "next/server";
 
 import { fetchProfile } from "@/lib/graphql/profile";
+import { getLatestMediumPosts } from "@/lib/medium";
 
 export type ExperienceData = {
   year: number | null;
@@ -135,15 +136,7 @@ export default async function getWebsiteData(): Promise<WebsiteData> {
             url: project.url ?? "",
           }))
         : [],
-      mediumPosts: visibility.posts
-        ? p.mediumPosts.map((post) => ({
-            title: post.title,
-            link: post.link,
-            description: post.description ?? "",
-            imageUrl: post.imageUrl ?? "",
-            publishedAt: post.publishedAt ?? "",
-          }))
-        : [],
+      mediumPosts: visibility.posts ? await getLatestMediumPosts(p.medium, p.mediumPostCount) : [],
       visibility,
     };
   } catch (error) {

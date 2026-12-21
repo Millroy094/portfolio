@@ -19,7 +19,7 @@ const PROFILE_FIELDS = `
   experiences { organization title year }
   education { institute qualification year }
   projects { name description url }
-  mediumPosts { title link description imageUrl publishedAt }
+  mediumPostCount
   visibility { roles badges aboutMe experiences education projects skills posts }
 `;
 
@@ -65,13 +65,7 @@ export interface ProfileResponse {
   experiences: Experience[];
   education: Education[];
   projects: { name: string; description: string | null; url: string | null }[];
-  mediumPosts: {
-    title: string;
-    link: string;
-    description: string | null;
-    imageUrl: string | null;
-    publishedAt: string | null;
-  }[];
+  mediumPostCount: number;
   visibility: Visibility;
 }
 
@@ -93,13 +87,7 @@ export interface ProfileInput {
   experiences: Experience[];
   education: Education[];
   projects: { name: string; description?: string; url?: string }[];
-  mediumPosts: {
-    title: string;
-    link: string;
-    description?: string;
-    imageUrl?: string;
-    publishedAt?: string;
-  }[];
+  mediumPostCount: number;
   visibility: Visibility;
 }
 

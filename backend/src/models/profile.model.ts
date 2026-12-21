@@ -50,13 +50,7 @@ const ProfileSchema = new dynamoose.Schema(
       description: String,
       url: String,
     }),
-    mediumPosts: objectList({
-      title: { type: String, required: true },
-      link: { type: String, required: true },
-      description: String,
-      imageUrl: String,
-      publishedAt: String,
-    }),
+    mediumPostCount: Number,
     visibility: {
       type: Object,
       schema: {
@@ -93,13 +87,7 @@ export interface ProfileDocument extends Item {
   experiences?: { organization: string; title: string; year: number }[];
   education?: { institute: string; qualification: string; year: number }[];
   projects?: { name: string; description?: string; url?: string }[];
-  mediumPosts?: {
-    title: string;
-    link: string;
-    description?: string;
-    imageUrl?: string;
-    publishedAt?: string;
-  }[];
+  mediumPostCount?: number;
   visibility?: Partial<Record<VisibilityKey, boolean>>;
   updatedAt?: Date;
 }

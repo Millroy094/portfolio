@@ -42,11 +42,14 @@ async function toProfile(doc: ProfileDocument): Promise<ProfileType> {
     experiences: doc.experiences ?? [],
     education: doc.education ?? [],
     projects: doc.projects ?? [],
-    mediumPosts: doc.mediumPosts ?? [],
+    mediumPostCount: doc.mediumPostCount ?? DEFAULT_MEDIUM_POST_COUNT,
     visibility: toVisibility(doc.visibility),
     updatedAt: doc.updatedAt,
   };
 }
+
+const DEFAULT_MEDIUM_POST_COUNT = 6;
+const MAX_MEDIUM_POST_COUNT = 10;
 
 function assertAssetKey(key: string): void {
   if (!isAssetKey(key)) throw new Error(`Invalid asset key: ${key}`);
@@ -60,6 +63,9 @@ export async function getProfile(): Promise<ProfileType | null> {
 export async function saveProfile(input: ProfileInput): Promise<ProfileType> {
   assertAssetKey(input.avatarKey);
   input.badges.forEach((badge) => assertAssetKey(badge.key));
+  if (input.mediumPostCount < 1 || input.mediumPostCount > MAX_MEDIUM_POST_COUNT) {
+    throw new Error(`mediumPostCount must be between 1 and ${MAX_MEDIUM_POST_COUNT}`);
+  }
 
   // Dynamoose rejects class instances, which is what type-graphql inputs are.
   const data = JSON.parse(JSON.stringify(input)) as ProfileData;
