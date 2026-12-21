@@ -23,9 +23,10 @@ terraform {
 
 locals {
   default_tags = {
-    Project     = "portfolio"
     Environment = var.environment
-    ManagedBy   = "terraform"
+    Project     = var.project_name
+    Author      = var.author
+    ManagedBy   = var.managed_by
   }
 }
 

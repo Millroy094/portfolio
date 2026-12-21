@@ -26,6 +26,7 @@ Terraform Cloud workspace `portfolio`:
 | `oidc_provider_name` | Optional, defaults to `Auth` |
 | `g_tag` | Optional Google Analytics tag |
 | `custom_domain_enabled` | `true` once the certificate is issued (see below) |
+| `project_name`, `author`, `managed_by` | Optional resource tags (e.g. from a shared variable set) |
 
 GitHub repository: secret `TF_API_TOKEN` (Terraform Cloud API token). Everything else lives in Terraform Cloud.
 

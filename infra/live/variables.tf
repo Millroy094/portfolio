@@ -8,6 +8,25 @@ variable "environment" {
   default = "prod"
 }
 
+# Tagging inputs, typically supplied by a shared Terraform Cloud variable set.
+variable "project_name" {
+  type        = string
+  description = "Project name, used for resource tagging"
+  default     = "portfolio"
+}
+
+variable "author" {
+  type        = string
+  description = "Author/owner of the project, used for resource tagging"
+  default     = ""
+}
+
+variable "managed_by" {
+  type        = string
+  description = "Tool managing the infrastructure, used for resource tagging"
+  default     = "Terraform"
+}
+
 variable "domain" {
   type        = string
   description = "Apex domain (e.g. example.com); the site is served at https://www.<domain>"
