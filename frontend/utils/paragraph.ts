@@ -20,7 +20,7 @@ export function splitHtmlIntoParagraphs(html: string): string[] {
 }
 
 export function htmlToText(html: string): string {
-  let text = he.decode(html);
+  let text = he.decode(html.replace(/<[^>]*>/g, ""));
   text = he.decode(text);
 
   return text

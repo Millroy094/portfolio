@@ -11,6 +11,8 @@ type RichTextEditorProps = {
   disabled?: boolean;
 };
 
+const FORMATS = ["header", "bold", "italic", "underline", "link", "list"];
+
 const RichTextEditor: FC<RichTextEditorProps> = (props) => {
   const modules = !props.disabled ? { toolbar: true } : { toolbar: false };
 
@@ -26,6 +28,7 @@ const RichTextEditor: FC<RichTextEditorProps> = (props) => {
       placeholder={props.placeholder}
       readOnly={props.disabled}
       modules={modules}
+      formats={FORMATS}
     />
   );
 };
