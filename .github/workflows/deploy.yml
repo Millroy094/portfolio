@@ -33,27 +33,6 @@ jobs:
 
       - run: pnpm type-check
 
-  terraform-plan:
-    name: Terraform Plan
-    needs: [build]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Download builds
-        uses: actions/download-artifact@v8
-        with:
-          name: builds
-
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: ${{ env.TF_VERSION }}
-          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
-
-      - run: cd infra/live && terraform init -input=false
-
-      - run: cd infra/live && terraform plan -input=false
-
   build:
     name: Build Packages
     runs-on: ubuntu-latest
@@ -84,30 +63,38 @@ jobs:
             !frontend/.open-next/dynamodb-provider
             backend/dist
 
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    name: Deploy to AWS
-    needs: [lint, terraform-plan, build]
+  terraform:
+    name: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'Terraform Apply' || 'Terraform Plan' }}
+    needs: [lint, build]
     runs-on: ubuntu-latest
+    env:
+      APPLY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     concurrency:
-      group: deploy-production
+      group: terraform-${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'production' || github.ref }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
-
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: ${{ env.TF_VERSION }}
-          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
       - name: Download builds
         uses: actions/download-artifact@v8
         with:
           name: builds
 
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
       - run: cd infra/live && terraform init -input=false
 
-      - run: cd infra/live && terraform apply -input=false -auto-approve
+      - name: Terraform plan
+        if: env.APPLY != 'true'
+        run: cd infra/live && terraform plan -input=false
+
+      - name: Terraform apply
+        if: env.APPLY == 'true'
+        run: cd infra/live && terraform apply -input=false -auto-approve
 
       - name: Output endpoints
+        if: env.APPLY == 'true'
         run: cd infra/live && terraform output -json

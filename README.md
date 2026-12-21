@@ -31,7 +31,8 @@ pnpm lint
 pnpm type-check
 ```
 
-Pushes to `main` run `.github/workflows/deploy.yml` (lint, build, Terraform plan and apply).
+`.github/workflows/deploy.yml` lints and builds, then runs `terraform plan` on pull requests to `main`
+and `terraform apply` on pushes (or manual runs) on `main`.
 
 ## Documentation
 
