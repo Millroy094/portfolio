@@ -61,7 +61,7 @@ export default function WritingSection({ control, disabled, posts }: WritingSect
 
     try {
       setFetchingIndex(index);
-      const result = await fetchMediumPostMeta(link);
+      const result = await fetchMediumPostMeta(link, getValues("medium"));
 
       if (!isMountedRef.current) return;
 

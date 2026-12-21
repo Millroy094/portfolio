@@ -96,7 +96,7 @@ export type MediumPostMetaResult =
   { ok: true; meta: MediumPostMeta } | { ok: false; error: string };
 
 const NOT_FOUND_ERROR =
-  "Couldn't find that post in the author's latest Medium posts (Medium's feed only lists the 10 most recent). Please fill in the details manually.";
+  "Medium only shares details for an author's 10 most recent posts, and this isn't one of them. Please fill in the details manually.";
 
 // Medium blocks scraping post pages, so look the post up in the author's or publication's RSS feed.
 function resolveFeed(postUrl: URL): { feedUrl: URL; postId: string } | null {
@@ -114,6 +114,29 @@ function resolveFeed(postUrl: URL): { feedUrl: URL; postId: string } | null {
     return { feedUrl: new URL(`https://medium.com/feed/@${host.split(".")[0]}`), postId };
   }
   return { feedUrl: new URL(`https://${host}/feed`), postId };
+}
+
+function authorFeedUrl(profileUrl: string | undefined): URL | null {
+  if (!profileUrl) return null;
+  try {
+    const url = new URL(/^https?:\/\//.test(profileUrl) ? profileUrl : `https://${profileUrl}`);
+    const host = url.hostname.toLowerCase();
+    const handle = host.endsWith(".medium.com")
+      ? host.split(".")[0]
+      : url.pathname.match(/^\/@([^/]+)/)?.[1];
+    return handle ? new URL(`https://medium.com/feed/@${handle}`) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function findFeedItem(feedUrl: URL, postId: string): Promise<string | undefined> {
+  const res = await fetchFollowingSafeRedirects(feedUrl);
+  if (!res.ok) return undefined;
+  const xml = await res.text();
+  return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+    .map((match) => match[1])
+    .find((entry) => tagContent(entry, "guid").endsWith(`/p/${postId}`));
 }
 
 function tagContent(xml: string, tag: string): string {
@@ -138,7 +161,10 @@ function toDateInputValue(rawDate: string): string {
   return parsed.toISOString().slice(0, 10);
 }
 
-export async function fetchMediumPostMeta(url: string): Promise<MediumPostMetaResult> {
+export async function fetchMediumPostMeta(
+  url: string,
+  authorProfileUrl?: string,
+): Promise<MediumPostMetaResult> {
   let postUrl: URL;
   try {
     postUrl = new URL(url);
@@ -152,16 +178,15 @@ export async function fetchMediumPostMeta(url: string): Promise<MediumPostMetaRe
   }
 
   try {
-    const res = await fetchFollowingSafeRedirects(feed.feedUrl);
-    if (!res.ok) return { ok: false, error: NOT_FOUND_ERROR };
-
-    const xml = await res.text();
-    const item = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
-      .map((match) => match[1])
-      .find((entry) => tagContent(entry, "guid").endsWith(`/p/${feed.postId}`));
+    const authorFeed = authorFeedUrl(authorProfileUrl);
+    const item =
+      (await findFeedItem(feed.feedUrl, feed.postId)) ??
+      (authorFeed && authorFeed.href !== feed.feedUrl.href
+        ? await findFeedItem(authorFeed, feed.postId)
+        : undefined);
     if (!item) return { ok: false, error: NOT_FOUND_ERROR };
 
-    const content = tagContent(item, "content:encoded");
+    const content = tagContent(item, "content:encoded") || tagContent(item, "description");
     return {
       ok: true,
       meta: {
