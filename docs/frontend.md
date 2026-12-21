@@ -1,8 +1,10 @@
-# Frontend - Next.js
+# Frontend
 
-Next.js 16 app deployed to AWS Lambda with [OpenNext](https://opennext.js.org/aws).
+`frontend/` is a Next.js 16 app deployed to AWS Lambda with [OpenNext](https://opennext.js.org/aws).
 
 ## Commands
+
+Run from `frontend/` (or prefix with `pnpm --filter=./frontend` from the root):
 
 ```bash
 pnpm dev            # http://localhost:3000

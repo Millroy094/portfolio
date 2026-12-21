@@ -1,8 +1,10 @@
-# Infrastructure - Terraform
+# Infrastructure
+
+Terraform lives in `infra/`:
 
 - `live/` - Production AWS stack, run remotely in Terraform Cloud (`millroyfernandes/portfolio`).
   GitHub Actions builds the app and starts CLI-driven runs; the build output is uploaded with the
-  configuration (see `/.terraformignore`).
+  configuration (see [`.terraformignore`](../.terraformignore)).
 - `local/` - Data layer + GraphQL Lambda in [ministack](https://github.com/ministackorg/ministack).
 - `modules/` - `shared` (DynamoDB + uploads bucket), `auth` (Cognito + OIDC), `backend`,
   `frontend` (OpenNext Lambdas + site bucket), `cdn` (CloudFront + ACM).

@@ -1,9 +1,11 @@
-# Backend - GraphQL API
+# Backend
 
-GraphQL API for the portfolio, built with TypeGraphQL and Dynamoose and run as an AWS Lambda
+`backend/` is the GraphQL API for the portfolio, built with TypeGraphQL and Dynamoose and run as an AWS Lambda
 behind a Function URL.
 
 ## Commands
+
+Run from `backend/` (or prefix with `pnpm --filter=./backend` from the root):
 
 ```bash
 pnpm build        # tsc (decorator metadata) + esbuild bundle -> dist/index.mjs

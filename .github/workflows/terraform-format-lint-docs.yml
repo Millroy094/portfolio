@@ -61,7 +61,7 @@ jobs:
       - name: Generate docs for terraform
         run: |
           echo "Generating docs for terraform"
-          terraform-docs markdown table --output-file README.md --output-mode inject infra
+          terraform-docs markdown table --output-file ../docs/infrastructure.md --output-mode inject infra
 
       - name: Commit changes
         run: |
