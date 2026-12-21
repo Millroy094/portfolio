@@ -74,7 +74,7 @@ async function fetchFollowingSafeRedirects(initialUrl: URL): Promise<Response> {
     const res = await fetch(currentUrl.toString(), {
       headers: {
         "User-Agent": USER_AGENT,
-        Accept: "text/html,application/xhtml+xml",
+        Accept: "application/rss+xml, application/xml, text/xml",
       },
       redirect: "manual",
     });
@@ -92,41 +92,43 @@ async function fetchFollowingSafeRedirects(initialUrl: URL): Promise<Response> {
   throw new Error("Couldn't retrieve post details. Please check the link and try again.");
 }
 
-function metaContentPatterns(name: string): RegExp[] {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return [
-    new RegExp(
-      `<meta[^>]*(?:property|name)=["']${escaped}["'][^>]*content=["']([^"']*)["'][^>]*>`,
-      "i",
-    ),
-    new RegExp(
-      `<meta[^>]*content=["']([^"']*)["'][^>]*(?:property|name)=["']${escaped}["'][^>]*>`,
-      "i",
-    ),
-  ];
+export type MediumPostMetaResult =
+  { ok: true; meta: MediumPostMeta } | { ok: false; error: string };
+
+const NOT_FOUND_ERROR =
+  "Couldn't find that post in the author's latest Medium posts (Medium's feed only lists the 10 most recent). Please fill in the details manually.";
+
+// Medium blocks scraping post pages, so look the post up in the author's or publication's RSS feed.
+function resolveFeed(postUrl: URL): { feedUrl: URL; postId: string } | null {
+  const segments = postUrl.pathname.split("/").filter(Boolean);
+  const postId = segments.at(-1)?.match(/(?:^|-)([0-9a-f]{8,16})$/i)?.[1];
+  if (!postId) return null;
+
+  const host = postUrl.hostname.toLowerCase();
+  if (host === "medium.com" || host === "www.medium.com") {
+    const owner = segments[0];
+    if (!owner || owner === "p") return null;
+    return { feedUrl: new URL(`https://medium.com/feed/${owner}`), postId };
+  }
+  if (host.endsWith(".medium.com")) {
+    return { feedUrl: new URL(`https://medium.com/feed/@${host.split(".")[0]}`), postId };
+  }
+  return { feedUrl: new URL(`https://${host}/feed`), postId };
 }
 
-function extractMeta(html: string, names: string[]): string {
-  for (const name of names) {
-    for (const pattern of metaContentPatterns(name)) {
-      const match = html.match(pattern);
-      if (match?.[1]) return decode(match[1]).trim();
-    }
+function tagContent(xml: string, tag: string): string {
+  const match = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"));
+  return match?.[1]?.replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, "$1").trim() ?? "";
+}
+
+function firstParagraphText(html: string): string {
+  for (const match of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const text = decode(match[1].replace(/<[^>]*>/g, ""))
+      .replace(/\s+/g, " ")
+      .trim();
+    if (text) return text;
   }
   return "";
-}
-
-function extractTitleTag(html: string): string {
-  const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  return match?.[1] ? decode(match[1]).trim() : "";
-}
-
-function extractPublishedTime(html: string): string {
-  const meta = extractMeta(html, ["article:published_time", "og:article:published_time"]);
-  if (meta) return meta;
-
-  const timeTag = html.match(/<time[^>]*datetime=["']([^"']+)["'][^>]*>/i);
-  return timeTag?.[1]?.trim() ?? "";
 }
 
 function toDateInputValue(rawDate: string): string {
@@ -136,35 +138,41 @@ function toDateInputValue(rawDate: string): string {
   return parsed.toISOString().slice(0, 10);
 }
 
-export async function fetchMediumPostMeta(url: string): Promise<MediumPostMeta> {
+export async function fetchMediumPostMeta(url: string): Promise<MediumPostMetaResult> {
   let postUrl: URL;
   try {
     postUrl = new URL(url);
   } catch {
-    throw new Error(INVALID_LINK_ERROR);
+    return { ok: false, error: INVALID_LINK_ERROR };
   }
 
-  const res = await fetchFollowingSafeRedirects(postUrl);
-
-  if (!res.ok) {
-    throw new Error("Couldn't retrieve post details. Please check the link and try again.");
+  const feed = resolveFeed(postUrl);
+  if (!feed) {
+    return { ok: false, error: "Please paste the full Medium post link (including the author)." };
   }
 
-  const html = await res.text();
+  try {
+    const res = await fetchFollowingSafeRedirects(feed.feedUrl);
+    if (!res.ok) return { ok: false, error: NOT_FOUND_ERROR };
 
-  const title = extractMeta(html, ["og:title", "twitter:title"]) || extractTitleTag(html);
-  const description = extractMeta(html, ["og:description", "twitter:description", "description"]);
-  const imageUrl = extractMeta(html, ["og:image", "twitter:image"]);
-  const publishedAtRaw = extractPublishedTime(html);
+    const xml = await res.text();
+    const item = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)]
+      .map((match) => match[1])
+      .find((entry) => tagContent(entry, "guid").endsWith(`/p/${feed.postId}`));
+    if (!item) return { ok: false, error: NOT_FOUND_ERROR };
 
-  if (!title && !description && !imageUrl && !publishedAtRaw) {
-    throw new Error("Couldn't retrieve post details from that link. Please check the URL.");
+    const content = tagContent(item, "content:encoded");
+    return {
+      ok: true,
+      meta: {
+        title: decode(tagContent(item, "title")),
+        description: firstParagraphText(content).slice(0, 220),
+        imageUrl: content.match(/<img[^>]+src=["']([^"']+)["']/i)?.[1] ?? "",
+        publishedAt: toDateInputValue(tagContent(item, "pubDate")),
+      },
+    };
+  } catch (error) {
+    console.error("Failed to fetch Medium feed:", error);
+    return { ok: false, error: error instanceof Error ? error.message : NOT_FOUND_ERROR };
   }
-
-  return {
-    title,
-    description: description.slice(0, 220),
-    imageUrl,
-    publishedAt: toDateInputValue(publishedAtRaw),
-  };
 }

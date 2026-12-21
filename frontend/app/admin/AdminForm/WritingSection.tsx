@@ -61,9 +61,16 @@ export default function WritingSection({ control, disabled, posts }: WritingSect
 
     try {
       setFetchingIndex(index);
-      const meta = await fetchMediumPostMeta(link);
+      const result = await fetchMediumPostMeta(link);
 
       if (!isMountedRef.current) return;
+
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+
+      const { meta } = result;
 
       setValue(`mediumPosts.${index}.title`, meta.title, { shouldDirty: true });
       setValue(`mediumPosts.${index}.description`, meta.description, { shouldDirty: true });
