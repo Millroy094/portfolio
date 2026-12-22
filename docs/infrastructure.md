@@ -8,6 +8,11 @@ There are two independent Terraform roots:
 - `infra/live/` provisions the AWS site: CloudFront, the Next.js/OpenNext Lambdas, the
   GraphQL Lambda, DynamoDB, S3, and Cognito. `infra/modules/` contains their shared modules.
 
+Within each module, Terraform files are grouped by concern: `iam.tf` holds roles and
+policy documents (including bucket policies), `main.tf` holds Lambda packaging alongside
+the functions it serves, and files such as `s3.tf` and `certificate.tf` hold service
+resources. File names do not affect Terraform resource addresses or state.
+
 Terraform reads built artifacts. `pnpm dev:local` builds the backend for you; a production
 plan or apply needs `pnpm build` first.
 

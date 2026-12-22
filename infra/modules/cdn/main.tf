@@ -53,18 +53,6 @@ resource "aws_cloudfront_origin_access_control" "s3" {
   signing_protocol                  = "sigv4"
 }
 
-resource "aws_acm_certificate" "site" {
-  count    = var.domain != "" ? 1 : 0
-  provider = aws.us_east_1
-
-  domain_name       = local.site_host
-  validation_method = "DNS"
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
 resource "aws_cloudfront_distribution" "this" {
   enabled         = true
   is_ipv6_enabled = true
@@ -166,9 +154,4 @@ resource "aws_cloudfront_distribution" "this" {
     ssl_support_method             = local.use_custom_alias ? "sni-only" : null
     minimum_protocol_version       = local.use_custom_alias ? "TLSv1.2_2021" : null
   }
-}
-
-resource "aws_s3_bucket_policy" "site" {
-  bucket = var.site_bucket_name
-  policy = data.aws_iam_policy_document.site_bucket.json
 }

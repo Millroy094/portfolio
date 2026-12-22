@@ -1,53 +1,3 @@
-resource "aws_s3_bucket" "site" {
-  bucket_prefix = "${var.name_prefix}-site-"
-  force_destroy = true
-}
-
-resource "aws_s3_bucket_public_access_block" "site" {
-  bucket = aws_s3_bucket.site.id
-
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
-resource "aws_s3_object" "assets" {
-  for_each = local.asset_files
-
-  bucket        = aws_s3_bucket.site.id
-  key           = "_assets/${each.value}"
-  source        = "${local.assets_dir}/${each.value}"
-  etag          = filemd5("${local.assets_dir}/${each.value}")
-  content_type  = lookup(local.content_types, reverse(split(".", each.value))[0], "application/octet-stream")
-  cache_control = startswith(each.value, "_next/static/") ? "public,max-age=31536000,immutable" : "public,max-age=0,s-maxage=31536000,must-revalidate"
-}
-
-resource "aws_s3_object" "cache" {
-  for_each = local.cache_files
-
-  bucket = aws_s3_bucket.site.id
-  key    = "_cache/${each.value}"
-  source = "${local.cache_dir}/${each.value}"
-  etag   = filemd5("${local.cache_dir}/${each.value}")
-}
-
-resource "aws_iam_role" "server" {
-  name               = "${var.name_prefix}-web-server"
-  assume_role_policy = data.aws_iam_policy_document.assume_lambda.json
-}
-
-resource "aws_iam_role_policy_attachment" "server_logs" {
-  role       = aws_iam_role.server.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
-
-resource "aws_iam_role_policy" "server" {
-  name   = "incremental-cache"
-  role   = aws_iam_role.server.id
-  policy = data.aws_iam_policy_document.server.json
-}
-
 resource "aws_cloudwatch_log_group" "server" {
   name              = "/aws/lambda/${var.name_prefix}-web-server"
   retention_in_days = 30
@@ -78,22 +28,6 @@ resource "aws_lambda_function" "server" {
 resource "aws_lambda_function_url" "server" {
   function_name      = aws_lambda_function.server.function_name
   authorization_type = "NONE"
-}
-
-resource "aws_iam_role" "image" {
-  name               = "${var.name_prefix}-web-image"
-  assume_role_policy = data.aws_iam_policy_document.assume_lambda.json
-}
-
-resource "aws_iam_role_policy_attachment" "image_logs" {
-  role       = aws_iam_role.image.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
-
-resource "aws_iam_role_policy" "image" {
-  name   = "read-assets"
-  role   = aws_iam_role.image.id
-  policy = data.aws_iam_policy_document.image.json
 }
 
 resource "aws_cloudwatch_log_group" "image" {
