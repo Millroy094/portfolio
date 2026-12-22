@@ -98,3 +98,13 @@ jobs:
       - name: Output endpoints
         if: env.APPLY == 'true'
         run: cd infra/live && terraform output -json
+
+  release:
+    name: Release Version
+    needs: terraform
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-version.yml
+    with:
+      is_dry_run: false

@@ -61,7 +61,8 @@ uses **remote Terraform execution**, not local AWS credentials in GitHub Actions
    your Terraform Cloud workspace, then enable Actions in the fork. The
    [deployment workflow](../.github/workflows/deploy.yml) lints, type-checks, and builds.
    Pull requests to `main` run a Terraform plan; pushes to `main` (and manual runs on `main`)
-   **apply** the live stack.
+   **apply** the live stack. Successful push deployments also tag the commit and create a
+   GitHub release; manual runs do not create a release.
 
 | Terraform variable | What to provide |
 | --- | --- |
