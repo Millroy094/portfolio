@@ -1,33 +1,3 @@
-locals {
-  assets_dir = "${var.open_next_dir}/assets"
-  # Prebuilt by `pnpm build:lambda` with `zip -y`: re-zipping copied folders breaks pnpm symlinks.
-  server_zip = "${var.open_next_dir}/server-function.zip"
-  image_zip  = "${var.open_next_dir}/image-function.zip"
-  cache_dir  = "${var.open_next_dir}/cache"
-
-  content_types = {
-    css   = "text/css"
-    html  = "text/html"
-    ico   = "image/x-icon"
-    jpeg  = "image/jpeg"
-    jpg   = "image/jpeg"
-    js    = "application/javascript"
-    json  = "application/json"
-    map   = "application/json"
-    png   = "image/png"
-    rsc   = "text/x-component"
-    svg   = "image/svg+xml"
-    txt   = "text/plain"
-    webp  = "image/webp"
-    woff  = "font/woff"
-    woff2 = "font/woff2"
-    xml   = "application/xml"
-  }
-
-  asset_files = fileset(local.assets_dir, "**")
-  cache_files = fileset(local.cache_dir, "**")
-}
-
 resource "aws_s3_bucket" "site" {
   bucket_prefix = "${var.name_prefix}-site-"
   force_destroy = true
@@ -62,16 +32,6 @@ resource "aws_s3_object" "cache" {
   etag   = filemd5("${local.cache_dir}/${each.value}")
 }
 
-data "aws_iam_policy_document" "assume_lambda" {
-  statement {
-    actions = ["sts:AssumeRole"]
-    principals {
-      type        = "Service"
-      identifiers = ["lambda.amazonaws.com"]
-    }
-  }
-}
-
 resource "aws_iam_role" "server" {
   name               = "${var.name_prefix}-web-server"
   assume_role_policy = data.aws_iam_policy_document.assume_lambda.json
@@ -80,13 +40,6 @@ resource "aws_iam_role" "server" {
 resource "aws_iam_role_policy_attachment" "server_logs" {
   role       = aws_iam_role.server.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
-
-data "aws_iam_policy_document" "server" {
-  statement {
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.site.arn}/_cache/*"]
-  }
 }
 
 resource "aws_iam_role_policy" "server" {
@@ -135,13 +88,6 @@ resource "aws_iam_role" "image" {
 resource "aws_iam_role_policy_attachment" "image_logs" {
   role       = aws_iam_role.image.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-}
-
-data "aws_iam_policy_document" "image" {
-  statement {
-    actions   = ["s3:GetObject"]
-    resources = ["${aws_s3_bucket.site.arn}/_assets/*"]
-  }
 }
 
 resource "aws_iam_role_policy" "image" {

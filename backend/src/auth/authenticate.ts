@@ -1,4 +1,5 @@
 import { CognitoJwtVerifier } from "aws-jwt-verify";
+import type { Jwks } from "aws-jwt-verify/jwk";
 
 import { config } from "../config.js";
 
@@ -11,14 +12,28 @@ function createVerifier(userPoolId: string, clientId: string) {
 }
 
 let verifier: Verifier | null | undefined;
+let localJwks: Promise<void> | undefined;
 
-function getVerifier(): Verifier | null {
+async function getVerifier(): Promise<Verifier | null> {
   if (verifier === undefined) {
     const { userPoolId, clientId } = config.cognito;
     verifier = userPoolId && clientId ? createVerifier(userPoolId, clientId) : null;
     if (!verifier) {
       console.warn("Cognito is not configured; all write operations will be rejected");
     }
+  }
+  const localEndpoint = process.env.AWS_ENDPOINT_URL;
+  if (verifier && localEndpoint && config.cognito.userPoolId) {
+    const jwksUrl = new URL(`/${config.cognito.userPoolId}/.well-known/jwks.json`, localEndpoint);
+    localJwks ??= fetch(jwksUrl).then(async (response) => {
+      if (!response.ok) throw new Error(`Cognito JWKS request failed (${response.status})`);
+      verifier!.cacheJwks((await response.json()) as Jwks);
+    }).catch((error: unknown) => {
+      localJwks = undefined;
+      console.error("Could not load local Cognito signing keys:", error);
+      throw error;
+    });
+    await localJwks;
   }
   return verifier;
 }
@@ -27,8 +42,9 @@ export async function authenticate(
   authorization: string | undefined,
 ): Promise<AuthUser | undefined> {
   const match = authorization?.match(/^Bearer\s+(.+)$/i);
-  const activeVerifier = getVerifier();
-  if (!match || !activeVerifier) return undefined;
+  if (!match) return undefined;
+  const activeVerifier = await getVerifier();
+  if (!activeVerifier) return undefined;
 
   try {
     const payload = await activeVerifier.verify(match[1]);

@@ -9,23 +9,27 @@ services:
     environment:
       DEBUG: 1
       AWS_REGION: eu-west-2
+      MINISTACK_REGION: eu-west-2
       AWS_ACCOUNT_ID: 000000000000
+      PERSIST_STATE: 1
+      STATE_DIR: /tmp/ministack/state
+      S3_PERSIST: 1
     volumes:
       - ministack_data:/tmp/ministack
       - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health')"]
       interval: 10s
       timeout: 5s
       retries: 3
 
   stackport:
-    image: davireisvieira/stackport:latest
+    image: davireis/stackport:latest
     container_name: stackport
     ports:
-      - "3002:3000"
+      - "3002:8080"
     environment:
-      AWS_ENDPOINT: http://ministack:4566
+      AWS_ENDPOINT_URL: http://ministack:4566
       AWS_REGION: eu-west-2
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test

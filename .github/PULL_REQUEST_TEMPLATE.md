@@ -21,8 +21,8 @@
 
 ## Checklist
 
-- [ ] `npm run lint` passes
-- [ ] `npm run tsCheck` passes
-- [ ] `npm run build` succeeds locally
+- [ ] `pnpm lint` passes
+- [ ] `pnpm type-check` passes
+- [ ] `pnpm build` succeeds locally
 - [ ] I have updated documentation where relevant
 - [ ] I have not introduced unrelated changes

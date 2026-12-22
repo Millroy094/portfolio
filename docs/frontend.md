@@ -2,6 +2,10 @@
 
 `frontend/` is a Next.js 16 app deployed to AWS Lambda with [OpenNext](https://opennext.js.org/aws).
 
+For a complete working site, use the [local quick start](../README.md#run-it-locally).
+The standalone `pnpm dev` command below only starts Next.js; it does not start the GraphQL
+backend or configure admin login.
+
 ## Commands
 
 Run from `frontend/` (or prefix with `pnpm --filter=./frontend` from the root):
@@ -25,7 +29,8 @@ pnpm type-check
 
 ## Environment variables
 
-Runtime (set on the Lambda by Terraform; put them in `.env.local` for `pnpm dev`):
+Runtime (set on the production Lambda by Terraform; `pnpm dev:local` sets local values
+automatically). If you run only `pnpm dev`, supply the appropriate values in `.env.local`:
 
 | Name | Description |
 | --- | --- |
@@ -33,10 +38,15 @@ Runtime (set on the Lambda by Terraform; put them in `.env.local` for `pnpm dev`
 | `GRAPHQL_URL` | Backend Function URL |
 | `COGNITO_DOMAIN` | Cognito hosted domain, e.g. `https://<prefix>.auth.eu-west-2.amazoncognito.com` |
 | `COGNITO_CLIENT_ID`, `COGNITO_USER_POOL_ID` | Cognito app client and user pool |
-| `OIDC_PROVIDER_NAME` | Name of the Cognito OIDC identity provider |
-
+| `OIDC_PROVIDER_NAME` | External OIDC provider name, or `COGNITO` for Cognito's own hosted login |
+| `COGNITO_JWKS_URL` | Optional local MiniStack JWKS URL for offline token verification |
 | `G_TAG` | Optional Google Analytics tag |
 
-Nothing is read at build time, so the same build works for any domain.
+The image configuration also reads `LOCAL_UPLOADS_BUCKET` when the local dev server starts;
+`pnpm dev:local` supplies it. Other frontend settings above are read at runtime, so the
+same production build works for any domain.
 
-To sign in locally, add `http://localhost:3000` to the Terraform `extra_site_origins` variable.
+For local MiniStack sign-in, use `pnpm dev:local` and create an account as described in
+[Infrastructure](./infrastructure.md#local-stack). To use the live SSO provider instead,
+add `http://localhost:3000` to Terraform's `extra_site_origins` variable and configure
+the frontend's Cognito environment variables.

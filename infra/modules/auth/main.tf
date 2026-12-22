@@ -10,6 +10,7 @@ resource "aws_cognito_user_pool" "this" {
 }
 
 resource "aws_cognito_identity_provider" "oidc" {
+  count         = var.oidc_issuer_url == "" ? 0 : 1
   user_pool_id  = aws_cognito_user_pool.this.id
   provider_name = var.oidc_provider_name
   provider_type = "OIDC"
@@ -28,6 +29,11 @@ resource "aws_cognito_identity_provider" "oidc" {
   }
 }
 
+moved {
+  from = aws_cognito_identity_provider.oidc
+  to   = aws_cognito_identity_provider.oidc[0]
+}
+
 resource "aws_cognito_user_pool_domain" "this" {
   user_pool_id          = aws_cognito_user_pool.this.id
   domain                = var.domain_prefix
@@ -42,7 +48,7 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["openid", "email", "profile"]
-  supported_identity_providers         = [aws_cognito_identity_provider.oidc.provider_name]
+  supported_identity_providers         = var.oidc_issuer_url == "" ? ["COGNITO"] : [aws_cognito_identity_provider.oidc[0].provider_name]
   callback_urls                        = [for url in var.site_urls : "${url}/auth/callback"]
   logout_urls                          = [for url in var.site_urls : "${url}/login"]
   explicit_auth_flows                  = ["ALLOW_REFRESH_TOKEN_AUTH"]
@@ -59,5 +65,3 @@ resource "aws_cognito_user_pool_client" "web" {
     refresh_token = "days"
   }
 }
-
-data "aws_region" "current" {}

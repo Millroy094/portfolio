@@ -3,6 +3,10 @@
 `backend/` is the GraphQL API for the portfolio, built with TypeGraphQL and Dynamoose and run as an AWS Lambda
 behind a Function URL.
 
+If you just want to try the portfolio, start with the [local quick start](../README.md#run-it-locally).
+`pnpm dev:local` builds and deploys this API automatically. A new installation has no profile
+yet: the public `profile` query returns `null` until you save content in `/admin`.
+
 ## Commands
 
 Run from `backend/` (or prefix with `pnpm --filter=./backend` from the root):
@@ -48,3 +52,6 @@ Send `Authorization: Bearer <access token>` for authenticated operations.
 | `ASSETS_BUCKET` | S3 bucket for uploads |
 | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` | Token verification; writes are rejected if unset |
 | `DYNAMODB_ENDPOINT` | Optional, for local DynamoDB |
+
+When running in MiniStack, the backend uses its runtime-provided `AWS_ENDPOINT_URL` to
+load the user pool's signing keys; production uses Cognito's published keys.

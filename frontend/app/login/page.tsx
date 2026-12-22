@@ -20,9 +20,7 @@ export default async function LoginPage({
 
         <div>
           <h1 className="text-xl font-semibold text-neutral-100">Admin Sign In</h1>
-          <p className="mt-1 text-sm text-neutral-400">
-            Sign in with SSO to manage your portfolio content.
-          </p>
+          <p className="mt-1 text-sm text-neutral-400">Sign in to manage your portfolio content.</p>
         </div>
 
         <div className="flex w-full flex-col items-center gap-4">
@@ -39,7 +37,7 @@ export default async function LoginPage({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-100 px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-neutral-200"
           >
             <LogIn className="h-4 w-4" />
-            Sign in with SSO
+            Sign in
           </a>
         </div>
       </div>

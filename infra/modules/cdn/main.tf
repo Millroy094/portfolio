@@ -7,29 +7,6 @@ terraform {
   }
 }
 
-locals {
-  site_host        = "www.${var.domain}"
-  use_custom_alias = var.domain != "" && var.custom_domain_enabled
-  server_origin_id = "server"
-  image_origin_id  = "image"
-  s3_origin_id     = "assets"
-  function_host    = { for k, url in { server = var.server_function_url, image = var.image_function_url } : k => trimsuffix(trimprefix(url, "https://"), "/") }
-
-  s3_patterns = [for b in var.open_next_behaviors : b.pattern if b.origin == "s3"]
-}
-
-data "aws_cloudfront_cache_policy" "disabled" {
-  name = "Managed-CachingDisabled"
-}
-
-data "aws_cloudfront_cache_policy" "optimized" {
-  name = "Managed-CachingOptimized"
-}
-
-data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
-  name = "Managed-AllViewerExceptHostHeader"
-}
-
 resource "aws_cloudfront_cache_policy" "images" {
   name        = "${var.name_prefix}-images"
   min_ttl     = 0
@@ -188,24 +165,6 @@ resource "aws_cloudfront_distribution" "this" {
     acm_certificate_arn            = local.use_custom_alias ? aws_acm_certificate.site[0].arn : null
     ssl_support_method             = local.use_custom_alias ? "sni-only" : null
     minimum_protocol_version       = local.use_custom_alias ? "TLSv1.2_2021" : null
-  }
-}
-
-data "aws_iam_policy_document" "site_bucket" {
-  statement {
-    actions   = ["s3:GetObject"]
-    resources = ["${var.site_bucket_arn}/_assets/*"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["cloudfront.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.this.arn]
-    }
   }
 }
 

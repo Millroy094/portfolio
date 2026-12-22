@@ -1,37 +1,25 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-set -e
+cd "$(dirname "$0")/.."
 
-echo "🚀 Starting local development environment with MiniStack + Stackport..."
-echo
+docker compose up -d --wait
+pnpm --filter=./backend build
+terraform -chdir=infra/local init -input=false
+terraform -chdir=infra/local apply -auto-approve -input=false
 
-# Start Docker Compose services
-echo "📦 Starting MiniStack (AWS emulator) and Stackport (web UI)..."
-docker-compose up -d
+graphql_url="$(terraform -chdir=infra/local output -raw graphql_url)"
+uploads_bucket="$(terraform -chdir=infra/local output -raw uploads_bucket)"
+cognito_user_pool_id="$(terraform -chdir=infra/local output -raw cognito_user_pool_id)"
+cognito_client_id="$(terraform -chdir=infra/local output -raw cognito_client_id)"
+printf '\nFrontend: http://localhost:3000\nGraphQL:  %s\nStackport: http://localhost:3002\nLocal admin: run bash scripts/create-local-admin.sh in another terminal\n\n' "$graphql_url"
 
-# Wait for services to be healthy
-echo "⏳ Waiting for services to be ready..."
-sleep 3
-
-# Display service information
-echo
-echo "✅ Services started successfully!"
-echo
-echo "📊 Service endpoints:"
-echo "  🔌 MiniStack:   http://localhost:4566"
-echo "  🎨 Stackport:   http://localhost:3002"
-echo "  📝 AWS CLI:     aws --endpoint-url=http://localhost:4566"
-echo "  🌍 Region:      eu-west-2"
-echo
-echo "🎯 Next steps:"
-echo "  1. Open Stackport: http://localhost:3002"
-echo "  2. Install pnpm dependencies: pnpm install"
-echo "  3. Build packages: pnpm build"
-echo "  4. Deploy locally: cd infra/local && terraform init && terraform apply"
-echo "  5. Start dev server: GRAPHQL_URL=<graphql_url output> pnpm dev"
-echo
-echo "💡 To stop services: docker-compose down"
-echo "💡 To view logs: docker-compose logs -f"
-echo
-
-
+GRAPHQL_URL="$graphql_url" \
+PUBLIC_URL=http://localhost:3000 \
+LOCAL_UPLOADS_BUCKET="$uploads_bucket" \
+COGNITO_DOMAIN=http://localhost:4566 \
+COGNITO_USER_POOL_ID="$cognito_user_pool_id" \
+COGNITO_CLIENT_ID="$cognito_client_id" \
+COGNITO_JWKS_URL="http://localhost:4566/$cognito_user_pool_id/.well-known/jwks.json" \
+OIDC_PROVIDER_NAME=COGNITO \
+exec pnpm dev

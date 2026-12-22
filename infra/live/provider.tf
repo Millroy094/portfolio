@@ -21,15 +21,6 @@ terraform {
   }
 }
 
-locals {
-  default_tags = {
-    Environment = var.environment
-    Project     = var.project_name
-    Author      = var.author
-    ManagedBy   = var.managed_by
-  }
-}
-
 provider "aws" {
   region = var.aws_region
 

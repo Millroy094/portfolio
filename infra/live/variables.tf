@@ -63,16 +63,19 @@ variable "oidc_provider_name" {
 variable "oidc_issuer_url" {
   type        = string
   description = "Issuer URL of the external OIDC provider used for admin sign-in"
+  default     = ""
 }
 
 variable "oidc_client_id" {
   type      = string
   sensitive = true
+  default   = ""
 }
 
 variable "oidc_client_secret" {
   type      = string
   sensitive = true
+  default   = ""
 }
 
 variable "backend_memory_mb" {

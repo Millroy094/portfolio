@@ -43,6 +43,6 @@ Please do not publicly disclose the issue until it has been resolved.
 ## Scope
 
 This policy covers the application code in this repository (Next.js
-frontend, AWS Amplify backend configuration, and infrastructure code under
+frontend, GraphQL Lambda backend, and infrastructure code under
 `infra/`). It does not cover third-party dependencies — please report those
 issues directly to the upstream maintainers.
