@@ -29,11 +29,6 @@ resource "aws_cognito_identity_provider" "oidc" {
   }
 }
 
-moved {
-  from = aws_cognito_identity_provider.oidc
-  to   = aws_cognito_identity_provider.oidc[0]
-}
-
 resource "aws_cognito_user_pool_domain" "this" {
   user_pool_id          = aws_cognito_user_pool.this.id
   domain                = var.domain_prefix
